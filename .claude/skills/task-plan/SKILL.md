@@ -19,7 +19,7 @@ Before you start, tell me which issue you picked: "Planning #<number>: <title>".
 
 ## Write the plan
 
-1. Read `gh issue view <number> --comments`, `docs/architecture.md`, and the related code.
+1. Read `gh issue view <number> --comments`, `docs/features.md`, `docs/architecture.md`, and the related code.
 2. If an acceptance criterion is ambiguous or conflicts with how the code works today, ask me before planning.
 3. Draft a short plan in this format:
 

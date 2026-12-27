@@ -13,6 +13,7 @@ You review code written by someone else. Read code and run tests only. Do not ed
    - Correctness: logic errors, edge cases, error handling.
    - Security: unvalidated input, missing authorization, exposed secrets.
    - Scope: changes the issue did not ask for.
+   - Docs: if user-visible behavior changed, does `docs/features.md` describe it correctly? If it is only missing or outdated, report that as Should fix.
 4. Skip style preferences and anything the linter already catches.
 
 Return a list of findings. For each one, give:
