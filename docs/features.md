@@ -20,7 +20,8 @@ Format:
 ## Phrases
 - Add an English phrase with its meaning. Both are required, and spaces around them are removed.
 - The list shows the newest phrase first. Phrases stay in this browser only.
-- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2
+- Delete a phrase with the X beside it, after confirming. This cannot be undone.
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #12
 
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.

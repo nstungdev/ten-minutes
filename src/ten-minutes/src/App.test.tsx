@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 
@@ -17,6 +17,11 @@ function savePhrase(phrase: string, meaning: string) {
 
 function listedPhrases() {
   return screen.queryAllByRole('listitem').map((item) => item.textContent)
+}
+
+async function openDeleteDialog(phrase: string) {
+  fireEvent.click(screen.getByRole('button', { name: `Delete ${phrase}` }))
+  return within(await screen.findByRole('dialog', { name: 'Delete this phrase?' }))
 }
 
 test('shows the app name and an empty phrase list message', () => {
@@ -94,6 +99,62 @@ test('keeps phrases saved in another tab', () => {
   savePhrase('call it a day', 'nghỉ tay')
 
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icebắt chuyện'])
+})
+
+test('deletes a phrase after confirming, also after the app is reopened', async () => {
+  const { unmount } = render(<App />)
+  savePhrase('break the ice', 'bắt chuyện')
+  savePhrase('call it a day', 'nghỉ tay')
+
+  const dialog = await openDeleteDialog('break the ice')
+  expect(dialog.getByText('break the ice')).toBeDefined()
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+  unmount()
+  render(<App />)
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+})
+
+test('keeps the phrase when the delete is cancelled', async () => {
+  const { unmount } = render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+
+  const dialog = await openDeleteDialog('call it a day')
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+  unmount()
+  render(<App />)
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+})
+
+test('keeps the phrase and shows a message when the browser refuses the delete', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+
+  const dialog = await openDeleteDialog('call it a day')
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+
+  expect(dialog.getByRole('alert').textContent).toBe('Could not delete. The browser refused to store the change.')
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+})
+
+test('keeps phrases saved in another tab when deleting', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const stored = JSON.parse(localStorage.getItem('ten-minutes.phrases')!)
+  const otherTab = { id: '1', text: 'break the ice', meaning: 'bắt chuyện' }
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify([otherTab, ...stored]))
+
+  const dialog = await openDeleteDialog('call it a day')
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+
+  expect(listedPhrases()).toEqual(['break the icebắt chuyện'])
 })
 
 test('follows the device between light and dark mode while open', () => {
