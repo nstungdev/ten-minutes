@@ -5,6 +5,7 @@ import App from './App.tsx'
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   localStorage.clear()
 })
 
@@ -93,4 +94,15 @@ test('keeps phrases saved in another tab', () => {
   savePhrase('call it a day', 'nghỉ tay')
 
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icebắt chuyện'])
+})
+
+test('follows the device between light and dark mode while open', () => {
+  const device = Object.assign(new EventTarget(), { matches: false })
+  vi.stubGlobal('matchMedia', () => device)
+  render(<App />)
+  expect(document.documentElement.dataset.mantineColorScheme).toBe('light')
+
+  device.dispatchEvent(Object.assign(new Event('change'), { matches: true }))
+
+  expect(document.documentElement.dataset.mantineColorScheme).toBe('dark')
 })
