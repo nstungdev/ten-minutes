@@ -23,6 +23,8 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
   const [queue, setQueue] = useState(() => startQueue(phrases))
   const [flipped, setFlipped] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  // From the top of the last card to the bottom of the pressed button.
+  const [usedHeight, setUsedHeight] = useState(0)
   const card = useRef<HTMLButtonElement>(null)
 
   // Skips phrases that were deleted in another tab.
@@ -31,13 +33,14 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
   const dueCount = duePhrases(phrases).length
   const nextDate = nextDueDate(phrases)
 
-  function mark(id: string, remembered: boolean) {
+  function mark(id: string, remembered: boolean, button: HTMLElement) {
     const saved = onMark(id, remembered)
     setSaveFailed(!saved)
     if (!saved) return
     const others = queue.filter((queued) => queued !== id)
     setQueue(remembered ? others : [...others, id])
     setFlipped(false)
+    setUsedHeight(button.getBoundingClientRect().bottom - card.current!.getBoundingClientRect().top)
     // The pressed button disappears, so move the focus to the next card.
     card.current?.focus()
   }
@@ -72,15 +75,15 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
           {/* Below the card and only after a flip, so that a double tap cannot mark a phrase by accident. */}
           {flipped && (
             <Group grow>
-              <Button variant="default" size="lg" onClick={() => mark(phrase.id, false)}>Forgot</Button>
-              <Button size="lg" onClick={() => mark(phrase.id, true)}>Remembered</Button>
+              <Button variant="default" size="lg" onClick={(event) => mark(phrase.id, false, event.currentTarget)}>Forgot</Button>
+              <Button size="lg" onClick={(event) => mark(phrase.id, true, event.currentTarget)}>Remembered</Button>
             </Group>
           )}
         </>
       ) : (
         <>
-          {/* As tall as a card with its buttons, so that a double tap on the last card does not press "Study more". */}
-          <Stack mih={306} justify="center" gap="xs" ta="center" role="status">
+          {/* Keeps "Study more" below the button that was just pressed, so that a double tap does not press it. */}
+          <Stack mih={dueCount > 0 ? usedHeight : 240} justify={dueCount > 0 ? 'flex-end' : 'center'} gap="xs" ta="center" role="status">
             {dueCount > 0 ? (
               <Text>Session finished. {dueCount === 1 ? '1 more phrase is' : `${dueCount} more phrases are`} due today.</Text>
             ) : (
