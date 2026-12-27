@@ -17,9 +17,12 @@ export function parsePhraseCsv(bytes: BufferSource): { rows: CsvRow[] } | { erro
   }
 
   // Papa Parse guesses the separator wrongly when phrases contain commas, so pick the one that fits most rows.
-  const { data, errors } = [',', ';', '\t']
-    .map((delimiter) => Papa.parse<string[]>(csv, { delimiter }))
-    .reduce((best, next) => (countPairs(next.data) > countPairs(best.data) ? next : best))
+  const results = [',', ';', '\t'].map((delimiter) => Papa.parse<string[]>(csv, { delimiter }))
+  const mostPairs = Math.max(...results.map(({ data }) => countPairs(data)))
+  const [{ data, errors }, tied] = results.filter(({ data }) => countPairs(data) === mostPairs)
+  if (tied && mostPairs > 0) {
+    return { error: 'It is unclear what separates the columns. Add a first row with phrase and meaning.' }
+  }
   if (errors.some((error) => error.type === 'Quotes')) {
     return { error: 'This is not a readable CSV file. Check the quotes.' }
   }
