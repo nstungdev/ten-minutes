@@ -16,12 +16,19 @@ function App() {
     return true
   }
 
+  function deletePhrase(id: string) {
+    const newPhrases = updatePhrases((stored) => stored.filter((phrase) => phrase.id !== id))
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
         <PhraseForm onSave={addPhrase} />
-        <PhraseList phrases={phrases} />
+        <PhraseList phrases={phrases} onDelete={deletePhrase} />
       </Container>
     </MantineProvider>
   )
