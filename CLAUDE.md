@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ten-minutes is a web application for studying English personally. It is at an early stage: `src/ten-minutes/src/App.tsx` shows only the app name and an empty phrase list message, and phrases cannot be added yet.
+ten-minutes is a web application for studying English personally. It is at an early stage; `docs/features.md` lists what it does today.
 
 ## Layout
 

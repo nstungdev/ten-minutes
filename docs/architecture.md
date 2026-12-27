@@ -3,12 +3,14 @@
 <!-- Keep this to about one page. Only write what is hard to see from the code. -->
 
 ## Overview
-<The main components and how they talk to each other.>
+A React app that runs entirely in the browser. `App` holds the phrases in state and applies every change to the stored list, so phrases saved in another tab are kept.
 
 ## Modules
+Folders are in `src/ten-minutes/`.
+
 | Folder | Responsibility | Must not |
 | --- | --- | --- |
-| `src/...` | | |
+| `src/phrases/` | The phrase form, the `Phrase` type, and reading and writing phrases | Use localStorage outside `phraseStorage.ts` |
 
 ## Data and external services
-<Databases, queues, third-party APIs.>
+No server or third-party API. Phrases are a JSON array in localStorage under `ten-minutes.phrases`. Damaged data makes the app fail to start, so that a later save cannot overwrite it.

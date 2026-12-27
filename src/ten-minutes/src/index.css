@@ -105,3 +105,30 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+.phrase-form,
+.phrase-list {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto 24px;
+  padding: 0 16px;
+  text-align: left;
+}
+
+.phrase-form input,
+.phrase-form button {
+  font: inherit; /* At least 16px, so iPhone does not zoom in on focus. */
+  padding: 8px;
+}
+
+.phrase-list li {
+  display: grid;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.phrase-form [role='alert'] {
+  color: light-dark(#b3261e, #ff8a80);
+}
