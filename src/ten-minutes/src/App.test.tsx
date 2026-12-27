@@ -11,6 +11,7 @@ vi.mock('./theme.ts', async (load) => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -528,6 +529,84 @@ test('imports nothing when the browser cannot store it', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toBe('Nothing was imported. The browser refused to store the phrases.')
   expect(listedPhrases()).toEqual([])
+})
+
+// Today is 10 March 2026. Only the dates are faked, so waiting still works.
+function startStudy(phrases: { text: string; timesRemembered?: number; dueDate?: string }[]) {
+  vi.useFakeTimers({ now: new Date(2026, 2, 10, 12), toFake: ['Date'] })
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify(phrases.map((phrase) => ({ id: phrase.text, meaning: `${phrase.text} meaning`, ...phrase }))))
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Study' }))
+}
+
+function markCard(phrase: string, mark: 'Forgot' | 'Remembered') {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${phrase}`) }))
+  fireEvent.click(screen.getByRole('button', { name: mark }))
+}
+
+test('studies only due and new phrases, with the meaning hidden until the card is pressed', () => {
+  startStudy([
+    { text: 'new' },
+    { text: 'today', timesRemembered: 1, dueDate: '2026-03-10' },
+    { text: 'tomorrow', timesRemembered: 1, dueDate: '2026-03-11' },
+    { text: 'overdue', timesRemembered: 1, dueDate: '2026-02-28' },
+  ])
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: /^new/ }))
+  expect(screen.queryByText('new meaning')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Remembered' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: /^new/ }))
+  expect(screen.getByText('new meaning')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Remembered' }))
+  expect(screen.queryByText('today meaning')).toBeNull()
+  markCard('today', 'Remembered')
+  markCard('overdue', 'Remembered')
+
+  expect(screen.getByText('No phrases are due today.')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to phrases' }))
+  expect(listedPhrases()).toHaveLength(4)
+})
+
+test('brings a forgotten phrase back in the session, then starts it again at 1 day', () => {
+  startStudy([{ text: 'first', timesRemembered: 3, dueDate: '2026-03-10' }, { text: 'second' }])
+
+  markCard('first', 'Forgot')
+  markCard('second', 'Remembered')
+  markCard('first', 'Remembered')
+
+  expect(screen.getByText('No phrases are due today.')).toBeDefined()
+  expect(JSON.parse(localStorage.getItem('ten-minutes.phrases')!)[0]).toMatchObject({ timesRemembered: 1, dueDate: '2026-03-11' })
+})
+
+test('keeps marks when the app is reopened during a session, also after an edit', async () => {
+  startStudy([{ text: 'first' }, { text: 'second' }, { text: 'third' }])
+  markCard('first', 'Remembered')
+  markCard('second', 'Forgot')
+  cleanup()
+  render(<App />)
+  const dialog = await openEditDialog('first')
+  typeInDialog(dialog, 'changed', 'khác')
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+  cleanup()
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Study' }))
+
+  markCard('second', 'Remembered')
+  markCard('third', 'Remembered')
+  expect(screen.getByText('No phrases are due today.')).toBeDefined()
+})
+
+test('stays on the card when the browser cannot store the mark', () => {
+  startStudy([{ text: 'first' }, { text: 'second' }])
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+
+  markCard('first', 'Remembered')
+
+  expect(screen.getByRole('alert').textContent).toBe('Could not save. The browser refused to store your answer.')
+  expect(screen.getByText('first meaning')).toBeDefined()
 })
 
 test('follows the device between light and dark mode while open', () => {
