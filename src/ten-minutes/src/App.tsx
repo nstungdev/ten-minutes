@@ -9,12 +9,14 @@ import { cssVariablesResolver, theme } from './theme.ts'
 
 function App() {
   const [phrases, setPhrases] = useState(loadPhrases)
+  const [page, setPage] = useState(1)
 
   function addPhrase(text: string, meaning: string) {
     const newPhrase = { id: crypto.randomUUID(), text, meaning }
     const newPhrases = updatePhrases((stored) => [newPhrase, ...stored])
     if (!newPhrases) return false
     setPhrases(newPhrases)
+    setPage(1)
     return true
   }
 
@@ -34,6 +36,7 @@ function App() {
     })
     if (!newPhrases) return null
     setPhrases(newPhrases)
+    setPage(1)
     return added
   }
 
@@ -62,7 +65,13 @@ function App() {
           <AddPhrase onAdd={addPhrase} />
           <ImportPhrases onImport={importPhrases} />
         </Group>
-        <PhraseList phrases={phrases} onEdit={editPhrase} onDelete={deletePhrase} />
+        <PhraseList
+          phrases={phrases}
+          page={page}
+          onPageChange={setPage}
+          onEdit={editPhrase}
+          onDelete={deletePhrase}
+        />
       </Container>
     </MantineProvider>
   )
