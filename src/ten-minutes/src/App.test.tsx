@@ -27,6 +27,24 @@ function savePhrase(phrase: string, meaning: string) {
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
 }
 
+// Stores "phrase 1" (newest) up to "phrase <count>".
+function storePhrases(count: number) {
+  const phrases = Array.from({ length: count }, (_, i) => ({ id: `${i + 1}`, text: `phrase ${i + 1}`, meaning: '-' }))
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify(phrases))
+}
+
+// jsdom cannot scroll, so a stand-in records what would be scrolled to.
+function openPage(page: number) {
+  const scrollIntoView = vi.fn<(this: Element) => void>()
+  Element.prototype.scrollIntoView = scrollIntoView
+  fireEvent.click(screen.getByRole('button', { name: `${page}` }))
+  return scrollIntoView
+}
+
+function currentPage() {
+  return within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('button', { current: 'page' }).textContent
+}
+
 function listedPhrases() {
   return screen.queryAllByRole('listitem').map((item) => item.textContent)
 }
@@ -354,6 +372,77 @@ test('imports new phrases on top and skips listed ones, also after the app is re
   unmount()
   render(<App />)
   expect(listedPhrases()).toEqual(expected)
+})
+
+test('shows no page controls for 20 phrases', () => {
+  storePhrases(20)
+  render(<App />)
+
+  expect(listedPhrases()).toHaveLength(20)
+  expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+test('splits more than 20 phrases into pages and scrolls to the top of the list', () => {
+  storePhrases(21)
+  render(<App />)
+  expect(listedPhrases()).toHaveLength(20)
+  expect(currentPage()).toBe('1')
+
+  const scrollIntoView = openPage(2)
+
+  expect(listedPhrases()).toEqual(['phrase 21-'])
+  expect(currentPage()).toBe('2')
+  expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('list')])
+  fireEvent.click(screen.getByRole('button', { name: 'Previous page' }))
+  expect(currentPage()).toBe('1')
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+  expect(currentPage()).toBe('2')
+})
+
+test('shows the first page after adding a phrase', () => {
+  storePhrases(21)
+  render(<App />)
+  openPage(2)
+
+  savePhrase('call it a day', 'nghỉ tay')
+
+  expect(currentPage()).toBe('1')
+  expect(listedPhrases()[0]).toBe('call it a daynghỉ tay')
+})
+
+test('shows the first page after an import', async () => {
+  storePhrases(21)
+  const { container } = render(<App />)
+  openPage(2)
+
+  importCsv(container, 'call it a day,nghỉ tay')
+
+  await screen.findByRole('status')
+  expect(currentPage()).toBe('1')
+  expect(listedPhrases()[0]).toBe('call it a daynghỉ tay')
+})
+
+test('stays on the page after an edit and a delete, until the page is empty', async () => {
+  storePhrases(22)
+  render(<App />)
+  openPage(2)
+
+  const editDialog = await openEditDialog('phrase 21')
+  typeInDialog(editDialog, 'call it a day', 'nghỉ tay')
+  fireEvent.click(editDialog.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit phrase' })).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(currentPage()).toBe('2')
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'phrase 22-'])
+
+  fireEvent.click((await openDeleteDialog('phrase 22')).getByRole('button', { name: 'Delete' }))
+  expect(currentPage()).toBe('2')
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+
+  fireEvent.click((await openDeleteDialog('call it a day')).getByRole('button', { name: 'Delete' }))
+  expect(listedPhrases()).toHaveLength(20)
+  expect(listedPhrases()[0]).toBe('phrase 1-')
+  expect(screen.queryByRole('navigation')).toBeNull()
 })
 
 test('imports nothing from a file with a bad row', async () => {
