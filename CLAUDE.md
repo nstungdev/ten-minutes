@@ -27,6 +27,13 @@ Run these from `src/ten-minutes/`:
 
 ### End-to-end tests
 
+- Write E2E tests only for these critical flows:
+  - Sign up, sign in, and reset password
+  - <the main thing users come to do>
+  - <payment, or any action that loses money or data if it breaks>
+- For each flow, cover the main success path and at most one important failure. Test other cases at unit or integration level.
+- If a task seems to need E2E outside this list, ask me while planning. Do not add it on your own.
+
 Run these from `src/e2e/`. There are no npm scripts, so call Playwright directly:
 
 - `npx playwright test --reporter=list`: run every test in Chromium, Firefox and WebKit
