@@ -1,16 +1,19 @@
-import { Container, Group, MantineProvider, Title } from '@mantine/core'
+import { Button, Container, Group, MantineProvider, Title } from '@mantine/core'
 import { useState } from 'react'
 import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
 import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
+import { markPhrase } from './study/schedule.ts'
+import StudySession from './study/StudySession.tsx'
 import { cssVariablesResolver, theme } from './theme.ts'
 
 function App() {
   const [phrases, setPhrases] = useState(loadPhrases)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [studying, setStudying] = useState(false)
 
   function changeSearch(newSearch: string) {
     setSearch(newSearch)
@@ -63,24 +66,40 @@ function App() {
     return true
   }
 
+  function savePhraseMark(id: string, remembered: boolean) {
+    const newPhrases = updatePhrases((stored) =>
+      stored.map((phrase) => (phrase.id === id ? markPhrase(phrase, remembered) : phrase)),
+    )
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
-        {/* The import hint and result take the full width below the two buttons. */}
-        <Group gap="xs" mb="lg">
-          <AddPhrase onAdd={addPhrase} />
-          <ImportPhrases onImport={importPhrases} />
-        </Group>
-        <PhraseList
-          phrases={phrases}
-          search={search}
-          onSearchChange={changeSearch}
-          page={page}
-          onPageChange={setPage}
-          onEdit={editPhrase}
-          onDelete={deletePhrase}
-        />
+        {studying ? (
+          <StudySession phrases={phrases} onMark={savePhraseMark} onClose={() => setStudying(false)} />
+        ) : (
+          <>
+            <Button size="md" fullWidth mb="xs" onClick={() => setStudying(true)}>Study</Button>
+            {/* The import hint and result take the full width below the two buttons. */}
+            <Group gap="xs" mb="lg">
+              <AddPhrase onAdd={addPhrase} />
+              <ImportPhrases onImport={importPhrases} />
+            </Group>
+            <PhraseList
+              phrases={phrases}
+              search={search}
+              onSearchChange={changeSearch}
+              page={page}
+              onPageChange={setPage}
+              onEdit={editPhrase}
+              onDelete={deletePhrase}
+            />
+          </>
+        )}
       </Container>
     </MantineProvider>
   )

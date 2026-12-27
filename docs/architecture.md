@@ -11,6 +11,7 @@ Folders are in `src/ten-minutes/`.
 | Folder | Responsibility | Must not |
 | --- | --- | --- |
 | `src/phrases/` | The phrase form and list, the `Phrase` type, reading and writing phrases, and reading CSV files | Use localStorage outside `phraseStorage.ts` |
+| `src/study/` | The study session, and when a phrase is next due. Progress is part of each stored `Phrase` | Read or write localStorage; `App` saves the marks |
 | `src/theme.ts` | The main color, and text colors that reach 4.5:1 contrast in both modes | |
 
 ## Data and external services
