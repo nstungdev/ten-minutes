@@ -75,6 +75,7 @@ Work is tracked as GitHub Issues on a GitHub Project board (Backlog â†’ Ready â†
 ## Stack notes
 
 - React 19, TypeScript ~6.0, Vite 8 (Rolldown-based).
+- **Mantine 9** is the UI library. Prefer its components and style props over custom CSS. `src/theme.ts` holds the colors; check contrast (4.5:1) in both modes when adding one.
 - The **React Compiler** is on: in `vite.config.ts`, `babel-plugin-react-compiler` runs through `@rolldown/plugin-babel` with `reactCompilerPreset()`. Components are memoized automatically, so manual `useMemo`/`useCallback`/`React.memo` is usually unnecessary. Code has to follow the Rules of React, which `eslint-plugin-react-hooks` checks.
 - Vite devtools (`@vitejs/devtools`) are enabled in dev only (`apply: 'serve'`).
 - TypeScript uses project references: `tsconfig.app.json` covers `src/` (browser code) and `tsconfig.node.json` covers the Vite config. With `noEmit`, `tsc -b` only type-checks. The settings `verbatimModuleSyntax` and `erasableSyntaxOnly` mean:

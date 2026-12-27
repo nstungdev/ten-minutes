@@ -3,7 +3,7 @@
 <!-- Keep this to about one page. Only write what is hard to see from the code. -->
 
 ## Overview
-A React app that runs entirely in the browser. `App` holds the phrases in state and applies every change to the stored list, so phrases saved in another tab are kept.
+A React app that runs entirely in the browser. `App` holds the phrases in state and applies every change to the stored list, so phrases saved in another tab are kept. Screens are built with Mantine components, and `App` holds the provider, which follows the device's light or dark mode.
 
 ## Modules
 Folders are in `src/ten-minutes/`.
@@ -11,6 +11,7 @@ Folders are in `src/ten-minutes/`.
 | Folder | Responsibility | Must not |
 | --- | --- | --- |
 | `src/phrases/` | The phrase form, the `Phrase` type, and reading and writing phrases | Use localStorage outside `phraseStorage.ts` |
+| `src/theme.ts` | The main color, and text colors that reach 4.5:1 contrast in both modes | |
 
 ## Data and external services
 No server or third-party API. Phrases are a JSON array in localStorage under `ten-minutes.phrases`. Damaged data makes the app fail to start, so that a later save cannot overwrite it.
