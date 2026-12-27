@@ -1,4 +1,4 @@
-import { Container, MantineProvider, Title } from '@mantine/core'
+import { Container, MantineProvider, Paper, Title } from '@mantine/core'
 import { useState } from 'react'
 import PhraseForm from './phrases/PhraseForm.tsx'
 import PhraseList from './phrases/PhraseList.tsx'
@@ -16,6 +16,15 @@ function App() {
     return true
   }
 
+  function editPhrase(id: string, text: string, meaning: string) {
+    const newPhrases = updatePhrases((stored) =>
+      stored.map((phrase) => (phrase.id === id ? { ...phrase, text, meaning } : phrase)),
+    )
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
   function deletePhrase(id: string) {
     const newPhrases = updatePhrases((stored) => stored.filter((phrase) => phrase.id !== id))
     if (!newPhrases) return false
@@ -27,8 +36,10 @@ function App() {
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
-        <PhraseForm onSave={addPhrase} />
-        <PhraseList phrases={phrases} onDelete={deletePhrase} />
+        <Paper withBorder shadow="sm" radius="md" p="md" mb="lg">
+          <PhraseForm onSave={addPhrase} />
+        </Paper>
+        <PhraseList phrases={phrases} onEdit={editPhrase} onDelete={deletePhrase} />
       </Container>
     </MantineProvider>
   )

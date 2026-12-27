@@ -24,6 +24,22 @@ async function openDeleteDialog(phrase: string) {
   return within(await screen.findByRole('dialog', { name: 'Delete this phrase?' }))
 }
 
+async function openEditDialog(phrase: string) {
+  fireEvent.click(screen.getByRole('button', { name: `Edit ${phrase}` }))
+  return within(await screen.findByRole('dialog', { name: 'Edit phrase' }))
+}
+
+type Dialog = Awaited<ReturnType<typeof openEditDialog>>
+
+function typeInDialog(dialog: Dialog, phrase: string, meaning: string) {
+  fireEvent.change(dialog.getByLabelText('Phrase'), { target: { value: phrase } })
+  fireEvent.change(dialog.getByLabelText('Meaning'), { target: { value: meaning } })
+}
+
+function typedInDialog(dialog: Dialog) {
+  return ['Phrase', 'Meaning'].map((label) => dialog.getByLabelText<HTMLInputElement>(label).value)
+}
+
 test('shows the app name and an empty phrase list message', () => {
   render(<App />)
 
@@ -155,6 +171,85 @@ test('keeps phrases saved in another tab when deleting', async () => {
   fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
 
   expect(listedPhrases()).toEqual(['break the icebắt chuyện'])
+})
+
+test('edits a phrase in place, also after the app is reopened', async () => {
+  const { unmount } = render(<App />)
+  savePhrase('brake the ice', 'bắt chuyện')
+  savePhrase('call it a day', 'nghỉ tay')
+
+  const dialog = await openEditDialog('brake the ice')
+  expect(typedInDialog(dialog)).toEqual(['brake the ice', 'bắt chuyện'])
+  typeInDialog(dialog, ' break the ice ', ' phá băng ')
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icephá băng'])
+  unmount()
+  render(<App />)
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icephá băng'])
+})
+
+test('keeps the phrase when the edit is cancelled', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const stored = localStorage.getItem('ten-minutes.phrases')
+
+  const dialog = await openEditDialog('call it a day')
+  typeInDialog(dialog, 'break the ice', 'bắt chuyện')
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(stored)
+  expect(typedInDialog(await openEditDialog('call it a day'))).toEqual(['call it a day', 'nghỉ tay'])
+})
+
+test.each([
+  { phrase: '', meaning: 'nghỉ tay', messages: ['Enter a phrase.'] },
+  { phrase: 'call it a day', meaning: '', messages: ['Enter a meaning.'] },
+  { phrase: '  ', meaning: '  ', messages: ['Enter a phrase.', 'Enter a meaning.'] },
+])('does not save an edit to "$phrase" with meaning "$meaning"', async ({ phrase, meaning, messages }) => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const stored = localStorage.getItem('ten-minutes.phrases')
+
+  const dialog = await openEditDialog('call it a day')
+  typeInDialog(dialog, phrase, meaning)
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  expect(dialog.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(messages)
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(stored)
+})
+
+test('keeps the typed edit when the browser cannot store it', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+
+  const dialog = await openEditDialog('call it a day')
+  typeInDialog(dialog, 'break the ice', 'bắt chuyện')
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  expect(dialog.getByRole('alert').textContent).toBe('Could not save. The browser refused to store the phrase.')
+  expect(typedInDialog(dialog)).toEqual(['break the ice', 'bắt chuyện'])
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+})
+
+test('keeps phrases saved in another tab when editing', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const stored = JSON.parse(localStorage.getItem('ten-minutes.phrases')!)
+  const otherTab = { id: '1', text: 'break the ice', meaning: 'bắt chuyện' }
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify([otherTab, ...stored]))
+
+  const dialog = await openEditDialog('call it a day')
+  typeInDialog(dialog, 'call it a night', 'đi ngủ')
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  expect(listedPhrases()).toEqual(['break the icebắt chuyện', 'call it a nightđi ngủ'])
 })
 
 test('follows the device between light and dark mode while open', () => {
