@@ -17,4 +17,4 @@ Folders are in `src/ten-minutes/`.
 No server or third-party API. Phrases are a JSON array in localStorage under `ten-minutes.phrases`. Damaged data makes the app fail to start, so that a later save cannot overwrite it.
 
 ## Hosting
-Netlify builds `master` and serves it as a static site, using the settings in `netlify.toml`. See [decision 0001](decisions/0001-host-on-netlify.md).
+Netlify builds `master` and serves it as a static site, using the settings in `netlify.toml`. Work collects on `development` and reaches `master` in releases. See decisions [0001](decisions/0001-host-on-netlify.md) and [0002](decisions/0002-release-from-development.md).
