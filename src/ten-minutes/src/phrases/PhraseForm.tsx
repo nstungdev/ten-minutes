@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 
 type Props = {
-  onSave: (text: string, meaning: string) => void
+  onSave: (text: string, meaning: string) => boolean
 }
 
 function PhraseForm({ onSave }: Props) {
@@ -9,6 +9,7 @@ function PhraseForm({ onSave }: Props) {
   const [meaning, setMeaning] = useState('')
   const [textError, setTextError] = useState('')
   const [meaningError, setMeaningError] = useState('')
+  const [saveFailed, setSaveFailed] = useState(false)
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
@@ -18,7 +19,10 @@ function PhraseForm({ onSave }: Props) {
     setMeaningError(newMeaning ? '' : 'Enter a meaning.')
     if (!newText || !newMeaning) return
 
-    onSave(newText, newMeaning)
+    const saved = onSave(newText, newMeaning)
+    setSaveFailed(!saved)
+    if (!saved) return
+
     setText('')
     setMeaning('')
   }
@@ -41,6 +45,7 @@ function PhraseForm({ onSave }: Props) {
         aria-describedby="phrase-meaning-error"
       />
       {meaningError && <p id="phrase-meaning-error" role="alert">{meaningError}</p>}
+      {saveFailed && <p role="alert">Could not save. The browser refused to store the phrase.</p>}
       <button type="submit">Save</button>
     </form>
   )

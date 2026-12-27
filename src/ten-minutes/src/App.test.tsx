@@ -1,8 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
 
 function savePhrase(phrase: string, meaning: string) {
   fireEvent.change(screen.getByLabelText('Phrase'), { target: { value: phrase } })
@@ -51,4 +55,28 @@ test.each([
   expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(messages)
   expect(listedPhrases()).toEqual([])
   expect(localStorage).toHaveLength(0)
+})
+
+test('keeps phrases after the app is reopened', () => {
+  const { unmount } = render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  unmount()
+
+  render(<App />)
+
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+})
+
+test('keeps the typed text when the browser cannot store it', () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+  render(<App />)
+
+  savePhrase('call it a day', 'nghỉ tay')
+
+  expect(screen.getByRole('alert').textContent).toBe('Could not save. The browser refused to store the phrase.')
+  expect(screen.getByLabelText<HTMLInputElement>('Phrase').value).toBe('call it a day')
+  expect(screen.getByLabelText<HTMLInputElement>('Meaning').value).toBe('nghỉ tay')
+  expect(listedPhrases()).toEqual([])
 })
