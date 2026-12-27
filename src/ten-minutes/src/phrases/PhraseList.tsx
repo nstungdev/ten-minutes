@@ -51,7 +51,11 @@ function PhraseList({ phrases, page, onPageChange, onEdit, onDelete }: Readonly<
             size={44}
             gap={4}
             mt="lg"
-            styles={{ root: { display: 'flex', justifyContent: 'center' }, control: { padding: 0 } }}
+            styles={{
+              root: { display: 'flex', justifyContent: 'center' },
+              // A size in pixels also sets the font size.
+              control: { padding: 0, fontSize: 'var(--mantine-font-size-md)' },
+            }}
             getControlProps={(control) => ({ 'aria-label': `${control === 'next' ? 'Next' : 'Previous'} page` })}
           />
         </nav>
