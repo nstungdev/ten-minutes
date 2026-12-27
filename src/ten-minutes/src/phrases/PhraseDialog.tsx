@@ -12,6 +12,8 @@ type Props = {
 
 function PhraseDialog({ title, phrase, opened, onClose, onSave }: Readonly<Props>) {
   function save(text: string, meaning: string) {
+    // The form can still be pressed during the closing animation.
+    if (!opened) return true
     const saved = onSave(text, meaning)
     if (saved) onClose()
     return saved
