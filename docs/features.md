@@ -28,10 +28,11 @@ Format:
 - Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #5, #11, #12, #27, #28, #29, #31
 
 ## Study
-- Study the phrases due today, one card at a time. New phrases are due at once. Press the card to see the meaning, then mark it.
+- Study the phrases due today, one card at a time, at most 20 in a session. Overdue phrases come first and new ones last. New phrases are due at once. Press the card to see the meaning, then mark it.
 - A remembered phrase is next due after 1, 3, 7, 14, then 30 days. A forgotten one comes back in the same session and starts again at 1 day.
+- After a session, start another if more phrases are due, or see the next due date.
 - Each mark is saved at once. Editing a phrase keeps its progress.
-- Code: `src/ten-minutes/src/study/`, `App.tsx` · Issues: #4
+- Code: `src/ten-minutes/src/study/`, `App.tsx` · Issues: #4, #36
 
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.

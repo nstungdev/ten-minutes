@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Phrase } from '../phrases/phraseStorage.ts'
-import { isDue, markPhrase } from './schedule.ts'
+import { duePhrases, isDue, markPhrase, nextDueDate } from './schedule.ts'
 
 const newPhrase: Phrase = { id: '1', text: 'call it a day', meaning: 'nghỉ tay' }
 
 beforeEach(() => vi.useFakeTimers({ now: new Date(2026, 0, 30, 23, 30) }))
 afterEach(() => vi.useRealTimers())
+
+test('puts the longest overdue phrases first and new ones last, and finds the next due date', () => {
+  const phrases = [undefined, '2026-01-30', '2026-02-03', '2026-01-02', undefined, '2026-01-31'].map((dueDate, i) => ({ ...newPhrase, id: `${i}`, dueDate }))
+
+  expect(duePhrases(phrases).map((phrase) => phrase.id)).toEqual(['3', '1', '0', '4'])
+  expect(nextDueDate(phrases.filter((phrase) => !isDue(phrase)))).toBe('2026-01-31')
+  expect(nextDueDate([])).toBeUndefined()
+})
 
 test('waits 1, 3, 7, 14, then 30 days when remembered each time', () => {
   let phrase = newPhrase
