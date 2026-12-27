@@ -10,7 +10,7 @@ Folders are in `src/ten-minutes/`.
 
 | Folder | Responsibility | Must not |
 | --- | --- | --- |
-| `src/phrases/` | The phrase form, the `Phrase` type, and reading and writing phrases | Use localStorage outside `phraseStorage.ts` |
+| `src/phrases/` | The phrase form and list, the `Phrase` type, and reading and writing phrases | Use localStorage outside `phraseStorage.ts` |
 | `src/theme.ts` | The main color, and text colors that reach 4.5:1 contrast in both modes | |
 
 ## Data and external services
