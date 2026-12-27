@@ -16,6 +16,15 @@ function App() {
     return true
   }
 
+  function editPhrase(id: string, text: string, meaning: string) {
+    const newPhrases = updatePhrases((stored) =>
+      stored.map((phrase) => (phrase.id === id ? { ...phrase, text, meaning } : phrase)),
+    )
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
   function deletePhrase(id: string) {
     const newPhrases = updatePhrases((stored) => stored.filter((phrase) => phrase.id !== id))
     if (!newPhrases) return false
@@ -30,7 +39,7 @@ function App() {
         <Paper withBorder shadow="sm" radius="md" p="md" mb="lg">
           <PhraseForm onSave={addPhrase} />
         </Paper>
-        <PhraseList phrases={phrases} onDelete={deletePhrase} />
+        <PhraseList phrases={phrases} onEdit={editPhrase} onDelete={deletePhrase} />
       </Container>
     </MantineProvider>
   )

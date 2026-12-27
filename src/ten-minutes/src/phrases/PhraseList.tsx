@@ -1,13 +1,15 @@
 import { Box, Group, Paper, Stack, Text } from '@mantine/core'
 import DeletePhrase from './DeletePhrase.tsx'
+import EditPhrase from './EditPhrase.tsx'
 import type { Phrase } from './phraseStorage.ts'
 
 type Props = {
   phrases: Phrase[]
+  onEdit: (id: string, text: string, meaning: string) => boolean
   onDelete: (id: string) => boolean
 }
 
-function PhraseList({ phrases, onDelete }: Readonly<Props>) {
+function PhraseList({ phrases, onEdit, onDelete }: Readonly<Props>) {
   if (phrases.length === 0) {
     return <Text c="dimmed" ta="center">No phrases yet.</Text>
   }
@@ -22,7 +24,10 @@ function PhraseList({ phrases, onDelete }: Readonly<Props>) {
               <Text fw={600}>{phrase.text}</Text>
               <Text c="dimmed">{phrase.meaning}</Text>
             </Box>
-            <DeletePhrase phrase={phrase} onDelete={onDelete} />
+            <Group wrap="nowrap" gap={0}>
+              <EditPhrase phrase={phrase} onEdit={onEdit} />
+              <DeletePhrase phrase={phrase} onDelete={onDelete} />
+            </Group>
           </Group>
         </Paper>
       ))}

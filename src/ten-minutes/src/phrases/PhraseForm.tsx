@@ -1,13 +1,16 @@
-import { Alert, Button, Stack, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Stack, TextInput } from '@mantine/core'
 import { useState, type SubmitEvent } from 'react'
+import type { Phrase } from './phraseStorage.ts'
 
 type Props = {
+  phrase?: Phrase
   onSave: (text: string, meaning: string) => boolean
+  onCancel?: () => void
 }
 
-function PhraseForm({ onSave }: Readonly<Props>) {
-  const [text, setText] = useState('')
-  const [meaning, setMeaning] = useState('')
+function PhraseForm({ phrase, onSave, onCancel }: Readonly<Props>) {
+  const [text, setText] = useState(phrase?.text ?? '')
+  const [meaning, setMeaning] = useState(phrase?.meaning ?? '')
   const [textError, setTextError] = useState('')
   const [meaningError, setMeaningError] = useState('')
   const [saveFailed, setSaveFailed] = useState(false)
@@ -23,7 +26,7 @@ function PhraseForm({ onSave }: Readonly<Props>) {
 
     const saved = onSave(newText, newMeaning)
     setSaveFailed(!saved)
-    if (!saved) return
+    if (!saved || phrase) return
 
     setText('')
     setMeaning('')
@@ -51,7 +54,10 @@ function PhraseForm({ onSave }: Readonly<Props>) {
         {saveFailed && (
           <Alert color="red">Could not save. The browser refused to store the phrase.</Alert>
         )}
-        <Button type="submit" size="lg">Save</Button>
+        <Group grow>
+          {onCancel && <Button variant="default" size="lg" onClick={onCancel}>Cancel</Button>}
+          <Button type="submit" size="lg">Save</Button>
+        </Group>
       </Stack>
     </form>
   )
