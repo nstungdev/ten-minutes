@@ -3,13 +3,13 @@
 | Step | Command | Who decides | Board status |
 | --- | --- | --- | --- |
 | Create a task | `/task-new <description>` | You approve the draft | Backlog |
-| Plan | `/task-plan 42` | You approve the plan and move the task to Ready | Ready |
-| Build | `/task-build 42` | Claude, asking you if it must depart from the plan | In Progress |
+| Plan | `/task-plan 42` | You approve the plan. Claude then moves the task to Ready and starts the build | Ready |
+| Build | starts by itself, or `/task-build 42` | Claude, asking you if it must depart from the plan | In Progress |
 | Open a PR | `/task-ship 42` | Claude | In Review |
 | Merge into `development` | on GitHub | You | Done |
 
 - The issue number is optional if you are still in the same conversation.
-- Small changes, such as text or config fixes, can skip planning. Move them straight to Ready.
+- Small changes, such as text or config fixes, can skip planning. Move them straight to Ready yourself, then run `/task-build`.
 - Run `/clear` between tasks. Issues and plans are on GitHub, so nothing is lost.
 - If a PR needs changes, fix them on the same branch and run `/task-ship` again.
 
