@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+ten-minutes is a web application for studying English personally. It is at the scaffold stage: `src/ten-minutes/src/App.tsx` still holds the unmodified Vite + React template page, and none of the app's own features exist yet.
+
+## Layout
+
+There are two separate npm projects, each with its own `package.json` and `node_modules`, and none at the repo root:
+
+- `src/ten-minutes/`: the app.
+- `src/e2e/`: Playwright end-to-end tests. This is a standalone CommonJS package; it imports nothing from the app and reaches it only over HTTP.
+
+Run each npm command from the project it belongs to. The repo root holds the delivery workflow: `.claude/` (skills, the `reviewer` agent, permissions), `.github/` (issue and PR templates), `docs/` and `scripts/board.sh`.
+
+## Commands
+
+Run these from `src/ten-minutes/`:
+
+- `npm install`: install dependencies
+- `npm run dev`: start the Vite dev server with HMR
+- `npm run build`: type-check with `tsc -b`, then build with `vite build` to `dist/`
+- `npm run lint`: run ESLint on the whole project
+- `npm run preview`: serve the built `dist/`
+
+### End-to-end tests
+
+Run these from `src/e2e/`. There are no npm scripts, so call Playwright directly:
+
+- `npx playwright test --reporter=list`: run every test in Chromium, Firefox and WebKit
+- `npx playwright test tests/example.spec.ts -g "has title" --project=chromium --reporter=list`: run one test in one browser
+- `npx playwright show-report`: open the last HTML report
+
+Always pass `--reporter=list`. The config sets `reporter: 'html'`, which starts a report server on failure and blocks the terminal.
+
+The e2e project is not yet connected to the app:
+
+- `baseURL` and `webServer` in `playwright.config.ts` are commented out, so nothing starts the Vite dev server.
+- `tests/example.spec.ts` is the generated sample, and it tests `playwright.dev`, not this app.
+
+To test the app, set `webServer` to run `npm run dev` with `cwd: '../ten-minutes'` and `url: 'http://localhost:5173'`, and set `baseURL` to the same URL.
+
+## Checks before finishing a task
+
+The `/task-build` and `/task-ship` skills run the checks listed here:
+
+- Type check, in `src/ten-minutes/`: `npx tsc -b`
+- Lint, in `src/ten-minutes/`: `npm run lint`
+- Build, in `src/ten-minutes/`: `npm run build`
+- E2E tests, in `src/e2e/`: `npx playwright test --reporter=list`. These only check the app once the e2e project is connected to it (see above).
+- Unit tests: there is no unit test runner. Until one is added, say in the report how each change was verified instead of claiming tests ran.
+
+## Workflow
+
+Work is tracked as GitHub Issues on a GitHub Project board (Backlog → Ready → In Progress → In Review → Done). See `docs/workflow.md`.
+
+- The steps are `/task-new`, `/task-plan <n>`, `/task-build <n>` and `/task-ship <n>`. The plan is posted as a `## Plan` comment on the issue.
+- Only the user moves a task to Ready and merges PRs. Never force-push.
+- Branches are named `<issue-number>-<short-slug>`. PRs follow `.github/pull_request_template.md` and include `Closes #<n>`.
+- `scripts/board.sh` reads `PROJECT_OWNER` and `PROJECT_NUMBER` from `.claude/project.env`. It is a bash script, so on this Windows machine run it with the Bash tool (Git Bash), not PowerShell.
+- `docs/architecture.md` describes the module boundaries; update it in the same PR when a change makes it wrong. Record decisions in `docs/decisions/`, using `0000-template.md` as the template.
+- The default branch is `master`, but the skills, the `reviewer` agent and `.claude/settings.json` say `main`. Use `master` wherever they say `main`.
+
+## Stack notes
+
+- React 19, TypeScript ~6.0, Vite 8 (Rolldown-based).
+- The **React Compiler** is on: in `vite.config.ts`, `babel-plugin-react-compiler` runs through `@rolldown/plugin-babel` with `reactCompilerPreset()`. Components are memoized automatically, so manual `useMemo`/`useCallback`/`React.memo` is usually unnecessary. Code has to follow the Rules of React, which `eslint-plugin-react-hooks` checks.
+- Vite devtools (`@vitejs/devtools`) are enabled in dev only (`apply: 'serve'`).
+- TypeScript uses project references: `tsconfig.app.json` covers `src/` (browser code) and `tsconfig.node.json` covers the Vite config. With `noEmit`, `tsc -b` only type-checks. The settings `verbatimModuleSyntax` and `erasableSyntaxOnly` mean:
+  - type-only imports must use `import type`
+  - `enum`, `namespace` and parameter properties are not allowed; use union types or `as const` objects instead
+- `noUnusedLocals` and `noUnusedParameters` are on, so unused code fails the build.
+- Imports include the `.tsx` extension (`allowImportingTsExtensions`), for example `import App from './App.tsx'`.
+- ESLint uses the flat config without type-aware rules (`tseslint.configs.recommended`), plus `react-refresh`, which warns when a component file also exports things that are not components.
