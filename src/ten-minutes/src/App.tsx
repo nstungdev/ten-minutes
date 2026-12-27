@@ -1,8 +1,8 @@
-import { Container, MantineProvider, Paper, Title } from '@mantine/core'
+import { Container, Group, MantineProvider, Title } from '@mantine/core'
 import { useState } from 'react'
+import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
-import PhraseForm from './phrases/PhraseForm.tsx'
 import PhraseList from './phrases/PhraseList.tsx'
 import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
 import { cssVariablesResolver, theme } from './theme.ts'
@@ -57,10 +57,11 @@ function App() {
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
-        <Paper withBorder shadow="sm" radius="md" p="md" mb="lg">
-          <PhraseForm onSave={addPhrase} />
-        </Paper>
-        <ImportPhrases onImport={importPhrases} />
+        {/* The import hint and result take the full width below the two buttons. */}
+        <Group gap="xs" mb="lg">
+          <AddPhrase onAdd={addPhrase} />
+          <ImportPhrases onImport={importPhrases} />
+        </Group>
         <PhraseList phrases={phrases} onEdit={editPhrase} onDelete={deletePhrase} />
       </Container>
     </MantineProvider>

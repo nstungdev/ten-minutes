@@ -5,7 +5,7 @@ import type { Phrase } from './phraseStorage.ts'
 type Props = {
   phrase?: Phrase
   onSave: (text: string, meaning: string) => boolean
-  onCancel?: () => void
+  onCancel: () => void
 }
 
 function PhraseForm({ phrase, onSave, onCancel }: Readonly<Props>) {
@@ -24,12 +24,7 @@ function PhraseForm({ phrase, onSave, onCancel }: Readonly<Props>) {
     setSaveFailed(false)
     if (!newText || !newMeaning) return
 
-    const saved = onSave(newText, newMeaning)
-    setSaveFailed(!saved)
-    if (!saved || phrase) return
-
-    setText('')
-    setMeaning('')
+    setSaveFailed(!onSave(newText, newMeaning))
   }
 
   return (
@@ -55,7 +50,7 @@ function PhraseForm({ phrase, onSave, onCancel }: Readonly<Props>) {
           <Alert color="red">Could not save. The browser refused to store the phrase.</Alert>
         )}
         <Group grow>
-          {onCancel && <Button variant="default" size="lg" onClick={onCancel}>Cancel</Button>}
+          <Button variant="default" size="lg" onClick={onCancel}>Cancel</Button>
           <Button type="submit" size="lg">Save</Button>
         </Group>
       </Stack>

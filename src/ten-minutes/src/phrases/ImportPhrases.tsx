@@ -1,4 +1,4 @@
-import { Alert, Button, FileButton, Stack, Text } from '@mantine/core'
+import { Alert, Button, FileButton, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import { parsePhraseCsv, type CsvRow } from './parsePhraseCsv.ts'
 
@@ -26,13 +26,13 @@ function ImportPhrases({ onImport }: Readonly<Props>) {
   }
 
   return (
-    <Stack gap="xs" mb="lg">
+    <>
       <FileButton onChange={importFile} accept=".csv,text/csv" resetRef={resetRef}>
-        {(props) => <Button {...props} variant="default" size="md">Import CSV</Button>}
+        {(props) => <Button {...props} variant="default" size="md" flex={1}>Import CSV</Button>}
       </FileButton>
-      <Text c="dimmed" size="sm" ta="center">Two columns: phrase, meaning</Text>
-      {result && <Alert color={result.failed ? 'red' : 'green'} role={result.failed ? 'alert' : 'status'}>{result.message}</Alert>}
-    </Stack>
+      <Text c="dimmed" size="sm" ta="center" w="100%">CSV columns: phrase, meaning</Text>
+      {result && <Alert w="100%" color={result.failed ? 'red' : 'green'} role={result.failed ? 'alert' : 'status'}>{result.message}</Alert>}
+    </>
   )
 }
 
