@@ -29,7 +29,7 @@ Before you start, tell me which issue you picked: "Shipping #<number>: <title>".
 1. Have the `reviewer` subagent review the branch. Give it the issue number.
 2. Fix every Blocking finding. Fix Should fix findings if the fix is small, and list the rest in the PR. If you disagree with a finding, do not ignore it: explain why in the PR.
 3. If fixing Blocking findings changed the logic, have `reviewer` review once more. If Blocking findings remain after that, stop and show me.
-4. If this change makes `docs/architecture.md` wrong, update it in this PR.
+4. Update the docs in this PR when the change makes them wrong or incomplete: `docs/features.md` for what users can do, `docs/architecture.md` for module boundaries.
 5. Run all tests, the linter, and the type checker, as listed in `CLAUDE.md`. If anything fails, stop and tell me.
 6. Commit the fixes.
 

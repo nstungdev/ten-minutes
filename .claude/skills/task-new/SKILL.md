@@ -8,7 +8,7 @@ argument-hint: "<idea or bug description>"
 Create a task from this description: $ARGUMENTS
 
 1. Search for duplicates with `gh issue list --state all --search "<keywords>"`. If an open issue already covers this, show it to me and stop. If a closed one does, show it and ask how to proceed.
-2. Read enough of the related code to describe the current behavior accurately.
+2. Read `docs/features.md`, then enough of the related code to describe the current behavior accurately.
 3. Ask me at most 3 questions, and only if the answers would change the acceptance criteria.
 4. Draft the issue using `.github/ISSUE_TEMPLATE/task.md`. Every acceptance criterion must be verifiable. Do not include a technical solution.
 5. Check the size against `.claude/task-limits.md`. Propose a split if any of these is true:

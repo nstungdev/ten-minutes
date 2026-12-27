@@ -69,6 +69,7 @@ Work is tracked as GitHub Issues on a GitHub Project board (Backlog â†’ Ready â†
 - `scripts/board.sh` reads `PROJECT_OWNER` and `PROJECT_NUMBER` from `.claude/project.env`. It is a bash script, so on this Windows machine run it with the Bash tool (Git Bash), not PowerShell.
 - `docs/architecture.md` describes the module boundaries; update it in the same PR when a change makes it wrong. Record decisions in `docs/decisions/`, using `0000-template.md` as the template.
 
+- `docs/features.md` lists what the app does today. Read it first for an overview instead of going through old issues, and update it in the same PR when user-visible behavior changes.
 ## Stack notes
 
 - React 19, TypeScript ~6.0, Vite 8 (Rolldown-based).
