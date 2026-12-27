@@ -20,9 +20,9 @@ Before you start, tell me which issue you picked: "Shipping #<number>: <title>".
 
 ## Check the branch
 
-1. Confirm that the current branch belongs to issue `<number>` and is not `master`. If not, stop and tell me.
+1. Confirm that the current branch belongs to issue `<number>` and is not `development` or `master`. If not, stop and tell me.
 2. Run `git status`. Commit changes that belong to this issue. Ask me about any others.
-3. Run `git diff --stat master...HEAD`. If the diff is over the line or file limit in `.claude/task-limits.md`, stop. Tell me why it grew and suggest how to split it into smaller PRs. Continue only if I agree.
+3. Run `git diff --stat development...HEAD`. If the diff is over the line or file limit in `.claude/task-limits.md`, stop. Tell me why it grew and suggest how to split it into smaller PRs. Continue only if I agree.
 
 ## Review
 
@@ -36,6 +36,6 @@ Before you start, tell me which issue you picked: "Shipping #<number>: <title>".
 ## Open the PR
 
 1. Push the branch. Never force-push.
-2. If this branch already has an open PR, update it. Otherwise, create one with `gh pr create`, following `.github/pull_request_template.md`. Include the line `Closes #<number>`.
+2. If this branch already has an open PR, update it. Otherwise, create one with `gh pr create --base development`, following `.github/pull_request_template.md`. Include the line `Closes #<number>`.
 3. Run `./scripts/board.sh set <number> "In Review"`.
 4. Give me the PR link and the parts that need my closest attention. Do not merge.

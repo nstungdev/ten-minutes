@@ -10,11 +10,13 @@ Folders are in `src/ten-minutes/`.
 
 | Folder | Responsibility | Must not |
 | --- | --- | --- |
-| `src/phrases/` | The phrase form and list, the `Phrase` type, and reading and writing phrases | Use localStorage outside `phraseStorage.ts` |
+| `src/phrases/` | The phrase form and list, the `Phrase` type, reading and writing phrases, and reading CSV files | Use localStorage outside `phraseStorage.ts` |
+| `src/study/` | The study session, and when a phrase is next due. Progress is part of each stored `Phrase` | Read or write localStorage; `App` saves the marks |
+| `src/settings/` | The settings dialog, and reading and writing the settings | Use localStorage outside `settingsStorage.ts` |
 | `src/theme.ts` | The main color, and text colors that reach 4.5:1 contrast in both modes | |
 
 ## Data and external services
-No server or third-party API. Phrases are a JSON array in localStorage under `ten-minutes.phrases`. Damaged data makes the app fail to start, so that a later save cannot overwrite it.
+No server or third-party API. Phrases are a JSON array in localStorage under `ten-minutes.phrases`. Damaged data makes the app fail to start, so that a later save cannot overwrite it. Settings are a JSON object under `ten-minutes.settings`; damaged settings are replaced by the defaults.
 
 ## Hosting
-Netlify builds `master` and serves it as a static site, using the settings in `netlify.toml`. See [decision 0001](decisions/0001-host-on-netlify.md).
+Netlify builds `master` and serves it as a static site, using the settings in `netlify.toml`. Work collects on `development` and reaches `master` in releases. See decisions [0001](decisions/0001-host-on-netlify.md) and [0002](decisions/0002-release-from-development.md).

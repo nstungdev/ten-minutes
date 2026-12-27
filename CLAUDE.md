@@ -65,8 +65,9 @@ The `/task-build` and `/task-ship` skills run the checks listed here:
 
 Work is tracked as GitHub Issues on a GitHub Project board (Backlog → Ready → In Progress → In Review → Done). See `docs/workflow.md`.
 
-- The steps are `/task-new`, `/task-plan <n>`, `/task-build <n>` and `/task-ship <n>`. The plan is posted as a `## Plan` comment on the issue.
-- Only the user moves a task to Ready and merges PRs. Never force-push.
+- The steps are `/task-new`, `/task-plan <n>`, `/task-build <n>` and `/task-ship <n>`. When the user approves a plan, Claude posts it as a `## Plan` comment on the issue, moves the task to Ready and runs `/task-build` without being asked again.
+- Task branches start from `development`, and their PRs merge into it. `master` is what the live site runs; it changes only through a release PR from `development` or an urgent fix. See "Releasing" in `docs/workflow.md`.
+- Claude moves a task to Ready only after the user approves its plan. Only the user merges PRs. Never force-push.
 - Branches are named `<issue-number>-<short-slug>`. PRs follow `.github/pull_request_template.md` and include `Closes #<n>`.
 - `scripts/board.sh` reads `PROJECT_OWNER` and `PROJECT_NUMBER` from `.claude/project.env`. It is a bash script, so on this Windows machine run it with the Bash tool (Git Bash), not PowerShell.
 - `docs/architecture.md` describes the module boundaries; update it in the same PR when a change makes it wrong. Record decisions in `docs/decisions/`, using `0000-template.md` as the template.

@@ -1,27 +1,115 @@
-import { Container, MantineProvider, Title } from '@mantine/core'
+import { Button, Container, Group, MantineProvider, Title } from '@mantine/core'
 import { useState } from 'react'
-import PhraseForm from './phrases/PhraseForm.tsx'
+import AddPhrase from './phrases/AddPhrase.tsx'
+import ImportPhrases from './phrases/ImportPhrases.tsx'
+import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
 import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
+import Settings from './settings/Settings.tsx'
+import { loadSessionSize, saveSessionSize } from './settings/settingsStorage.ts'
+import { markPhrase } from './study/schedule.ts'
+import StudySession from './study/StudySession.tsx'
 import { cssVariablesResolver, theme } from './theme.ts'
 
 function App() {
   const [phrases, setPhrases] = useState(loadPhrases)
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [studying, setStudying] = useState(false)
+  const [sessionSize, setSessionSize] = useState(loadSessionSize)
+
+  function changeSearch(newSearch: string) {
+    setSearch(newSearch)
+    setPage(1)
+  }
 
   function addPhrase(text: string, meaning: string) {
     const newPhrase = { id: crypto.randomUUID(), text, meaning }
     const newPhrases = updatePhrases((stored) => [newPhrase, ...stored])
     if (!newPhrases) return false
     setPhrases(newPhrases)
+    // The new phrase may not match the search.
+    changeSearch('')
+    return true
+  }
+
+  function importPhrases(rows: CsvRow[]) {
+    let added = 0
+    const newPhrases = updatePhrases((stored) => {
+      const known = new Set(stored.map((phrase) => phrase.text.toLowerCase()))
+      const imported = rows
+        .filter(({ text }) => {
+          const isNew = !known.has(text.toLowerCase())
+          known.add(text.toLowerCase())
+          return isNew
+        })
+        .map((row) => ({ id: crypto.randomUUID(), ...row }))
+      added = imported.length
+      return [...imported, ...stored]
+    })
+    if (!newPhrases) return null
+    setPhrases(newPhrases)
+    changeSearch('')
+    return added
+  }
+
+  function editPhrase(id: string, text: string, meaning: string) {
+    const newPhrases = updatePhrases((stored) =>
+      stored.map((phrase) => (phrase.id === id ? { ...phrase, text, meaning } : phrase)),
+    )
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
+  function deletePhrase(id: string) {
+    const newPhrases = updatePhrases((stored) => stored.filter((phrase) => phrase.id !== id))
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
+  function savePhraseMark(id: string, remembered: boolean) {
+    const newPhrases = updatePhrases((stored) =>
+      stored.map((phrase) => (phrase.id === id ? markPhrase(phrase, remembered) : phrase)),
+    )
+    if (!newPhrases) return false
+    setPhrases(newPhrases)
+    return true
+  }
+
+  function changeSessionSize(size: number) {
+    if (!saveSessionSize(size)) return false
+    setSessionSize(size)
     return true
   }
 
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
-      <Container component="main" size={512} px="md" pb="lg">
+      <Container component="main" pos="relative" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
-        <PhraseForm onSave={addPhrase} />
-        <PhraseList phrases={phrases} />
+        {studying ? (
+          <StudySession phrases={phrases} sessionSize={sessionSize} onMark={savePhraseMark} onClose={() => setStudying(false)} />
+        ) : (
+          <>
+            <Settings sessionSize={sessionSize} onSave={changeSessionSize} />
+            <Button size="md" fullWidth mb="xs" onClick={() => setStudying(true)}>Study</Button>
+            {/* The import hint and result take the full width below the two buttons. */}
+            <Group gap="xs" mb="lg">
+              <AddPhrase onAdd={addPhrase} />
+              <ImportPhrases onImport={importPhrases} />
+            </Group>
+            <PhraseList
+              phrases={phrases}
+              search={search}
+              onSearchChange={changeSearch}
+              page={page}
+              onPageChange={setPage}
+              onEdit={editPhrase}
+              onDelete={deletePhrase}
+            />
+          </>
+        )}
       </Container>
     </MantineProvider>
   )

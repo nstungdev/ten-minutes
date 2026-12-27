@@ -1,7 +1,6 @@
 ---
 name: task-build
-description: Implement a GitHub Issue whose plan has been approved, writing tests first
-disable-model-invocation: true
+description: Implement a GitHub Issue whose plan has been approved, writing tests first. Claude runs this itself only right after the user approves a plan from /task-plan.
 argument-hint: "[issue number]"
 ---
 
@@ -19,13 +18,13 @@ Before you start, tell me which issue you picked: "Building #<number>: <title>".
 
 ## Check that it is ready
 
-1. Run `./scripts/board.sh get <number>`. If the status is not Ready or In Progress, stop and tell me. Never move it to Ready yourself.
+1. Run `./scripts/board.sh get <number>`. If the status is not Ready or In Progress, stop and tell me. Do not move it to Ready here: `/task-plan` does that after I approve the plan.
 2. Read the issue and its latest `## Plan` comment with `gh issue view <number> --comments`. If there is no plan, continue only if the change is small and obvious, such as a text fix, a config change, or a bug in one place. Otherwise, tell me to run `/task-plan <number>`.
 3. Run `git status`. If there are uncommitted changes, ask me what to do with them.
 
 ## Build
 
-1. If a branch for this issue exists, switch to it. Otherwise, create `<number>-<short-slug>` from the latest `master`.
+1. If a branch for this issue exists, switch to it. Otherwise, create `<number>-<short-slug>` from the latest `development`.
 2. Run `./scripts/board.sh set <number> "In Progress"`.
 3. For each step in the plan:
    - Write the test and confirm that it fails for the expected reason.

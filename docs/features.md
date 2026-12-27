@@ -18,9 +18,21 @@ Format:
 ---
 
 ## Phrases
-- Add an English phrase with its meaning. Both are required, and spaces around them are removed.
-- The list shows the newest phrase first. Phrases stay in this browser only.
-- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2
+- Add an English phrase with its meaning in a dialog. Both are required, and spaces around them are removed.
+- Phrases are cards, two per row, newest first. Long text is cut off after two lines. Press a card for its details, with the full text. Each page has 10 phrases; adding or importing goes back to the first page. Phrases stay in this browser only.
+- Search phrases and meanings, ignoring letter case and Vietnamese accents. Adding or importing clears the search.
+- Import phrases from a UTF-8 CSV file with two columns, phrase then meaning, separated by commas, semicolons or tabs. A `phrase,meaning` header is optional.
+- An import goes to the top of the list and skips phrases already in it, ignoring letter case. One bad row stops the whole import.
+- Edit a phrase from its details. The same rules apply as when adding, and it keeps its place in the list.
+- Delete a phrase from its details, after confirming. This cannot be undone.
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #5, #11, #12, #27, #28, #29, #31
+
+## Study
+- Study the phrases due today, one card at a time, at most 20 in a session. Change this number, from 1 to 100, with the gear button on the phrase list. Overdue phrases come first and new ones last. New phrases are due at once. Press the card to see the meaning, then mark it.
+- A remembered phrase is next due after 1, 3, 7, 14, then 30 days. A forgotten one comes back in the same session and starts again at 1 day.
+- After a session, start another if more phrases are due, or see the next due date.
+- Each mark is saved at once. Editing a phrase keeps its progress.
+- Code: `src/ten-minutes/src/study/`, `src/ten-minutes/src/settings/`, `App.tsx` · Issues: #4, #36, #42
 
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.
