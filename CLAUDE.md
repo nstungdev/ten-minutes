@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ten-minutes is a web application for studying English personally. It is at the scaffold stage: `src/ten-minutes/src/App.tsx` still holds the unmodified Vite + React template page, and none of the app's own features exist yet.
+ten-minutes is a web application for studying English personally. It is at an early stage: `src/ten-minutes/src/App.tsx` shows only the app name and an empty phrase list message, and phrases cannot be added yet.
 
 ## Layout
 
@@ -24,6 +24,8 @@ Run these from `src/ten-minutes/`:
 - `npm run build`: type-check with `tsc -b`, then build with `vite build` to `dist/`
 - `npm run lint`: run ESLint on the whole project
 - `npm run preview`: serve the built `dist/`
+- `npm test`: run the unit tests once with Vitest and React Testing Library in jsdom. Tests sit next to the code as `*.test.tsx`
+- `npx vitest run src/App.test.tsx -t "empty phrase list"`: run one unit test
 
 ### End-to-end tests
 
@@ -57,7 +59,7 @@ The `/task-build` and `/task-ship` skills run the checks listed here:
 - Lint, in `src/ten-minutes/`: `npm run lint`
 - Build, in `src/ten-minutes/`: `npm run build`
 - E2E tests, in `src/e2e/`: `npx playwright test --reporter=list`. These only check the app once the e2e project is connected to it (see above).
-- Unit tests: there is no unit test runner. Until one is added, say in the report how each change was verified instead of claiming tests ran.
+- Unit tests, in `src/ten-minutes/`: `npm test`
 
 ## Workflow
 
