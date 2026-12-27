@@ -2,6 +2,9 @@ export type Phrase = {
   id: string
   text: string
   meaning: string
+  // Study progress, missing until the phrase is studied. The date is a day on this device, such as 2026-03-09.
+  timesRemembered?: number
+  dueDate?: string
 }
 
 const STORAGE_KEY = 'ten-minutes.phrases'
