@@ -2,6 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 
+// Dialogs open without animation, so savePhrase does not have to wait.
+vi.mock('./theme.ts', async (load) => {
+  const module = await load<typeof import('./theme.ts')>()
+  const components = { Modal: { defaultProps: { transitionProps: { duration: 0 } } } }
+  return { ...module, theme: { ...module.theme, components } }
+})
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -9,10 +16,15 @@ afterEach(() => {
   localStorage.clear()
 })
 
+function openAddDialog() {
+  fireEvent.click(screen.getByRole('button', { name: 'Add phrase' }))
+  return within(screen.getByRole('dialog', { name: 'Add phrase' }))
+}
+
 function savePhrase(phrase: string, meaning: string) {
-  fireEvent.change(screen.getByLabelText('Phrase'), { target: { value: phrase } })
-  fireEvent.change(screen.getByLabelText('Meaning'), { target: { value: meaning } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  const dialog = openAddDialog()
+  typeInDialog(dialog, phrase, meaning)
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
 }
 
 function listedPhrases() {
@@ -29,7 +41,7 @@ async function openEditDialog(phrase: string) {
   return within(await screen.findByRole('dialog', { name: 'Edit phrase' }))
 }
 
-type Dialog = Awaited<ReturnType<typeof openEditDialog>>
+type Dialog = ReturnType<typeof openAddDialog>
 
 function typeInDialog(dialog: Dialog, phrase: string, meaning: string) {
   fireEvent.change(dialog.getByLabelText('Phrase'), { target: { value: phrase } })
@@ -52,22 +64,44 @@ test('shows the app name and an empty phrase list message', () => {
   expect(screen.getByText('No phrases yet.')).toBeDefined()
 })
 
+test('shows buttons to add and import, and no form', () => {
+  render(<App />)
+
+  expect(screen.getByRole('button', { name: 'Add phrase' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Import CSV' })).toBeDefined()
+  expect(screen.queryAllByRole('textbox')).toEqual([])
+})
+
 test('shows no demo links or images', () => {
   const { container } = render(<App />)
 
   expect(container.querySelectorAll('a, img, svg')).toHaveLength(0)
 })
 
-test('lists saved phrases, newest first, and clears the form', () => {
+test('lists saved phrases, newest first, and opens the next dialog empty', () => {
   render(<App />)
 
   savePhrase('  break the ice ', ' bắt chuyện ')
+  expect(screen.queryByRole('dialog')).toBeNull()
   savePhrase('call it a day', 'nghỉ tay')
 
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icebắt chuyện'])
   expect(screen.queryByText('No phrases yet.')).toBeNull()
-  expect(screen.getByLabelText<HTMLInputElement>('Phrase').value).toBe('')
-  expect(screen.getByLabelText<HTMLInputElement>('Meaning').value).toBe('')
+  expect(typedInDialog(openAddDialog())).toEqual(['', ''])
+})
+
+test('adds nothing when the dialog is cancelled', () => {
+  render(<App />)
+
+  const dialog = openAddDialog()
+  typeInDialog(dialog, 'call it a day', 'nghỉ tay')
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(listedPhrases()).toEqual([])
+  expect(localStorage).toHaveLength(0)
+  expect(typedInDialog(openAddDialog())).toEqual(['', ''])
 })
 
 test.each([
@@ -79,6 +113,7 @@ test.each([
 
   savePhrase(phrase, meaning)
 
+  expect(typedInDialog(within(screen.getByRole('dialog')))).toEqual([phrase, meaning])
   expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(messages)
   expect(listedPhrases()).toEqual([])
   expect(localStorage).toHaveLength(0)
