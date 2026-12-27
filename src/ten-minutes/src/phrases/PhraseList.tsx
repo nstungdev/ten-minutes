@@ -1,6 +1,5 @@
-import { Box, Group, Paper, Stack, Text } from '@mantine/core'
-import DeletePhrase from './DeletePhrase.tsx'
-import EditPhrase from './EditPhrase.tsx'
+import { SimpleGrid, Text } from '@mantine/core'
+import PhraseCard from './PhraseCard.tsx'
 import type { Phrase } from './phraseStorage.ts'
 
 type Props = {
@@ -16,22 +15,13 @@ function PhraseList({ phrases, onEdit, onDelete }: Readonly<Props>) {
 
   return (
     // Safari drops the list role when the bullets are hidden, so set it for VoiceOver.
-    <Stack component="ul" role="list" gap="sm" m={0} p={0} style={{ listStyle: 'none' }}>
+    <SimpleGrid component="ul" role="list" cols={2} spacing="sm" m={0} p={0} style={{ listStyle: 'none' }}>
       {phrases.map((phrase) => (
-        <Paper key={phrase.id} component="li" withBorder radius="md" p="md" style={{ overflowWrap: 'anywhere' }}>
-          <Group wrap="nowrap" align="flex-start" justify="space-between">
-            <Box miw={0}>
-              <Text fw={600}>{phrase.text}</Text>
-              <Text c="dimmed">{phrase.meaning}</Text>
-            </Box>
-            <Group wrap="nowrap" gap={0}>
-              <EditPhrase phrase={phrase} onEdit={onEdit} />
-              <DeletePhrase phrase={phrase} onDelete={onDelete} />
-            </Group>
-          </Group>
-        </Paper>
+        <li key={phrase.id}>
+          <PhraseCard phrase={phrase} onEdit={onEdit} onDelete={onDelete} />
+        </li>
       ))}
-    </Stack>
+    </SimpleGrid>
   )
 }
 

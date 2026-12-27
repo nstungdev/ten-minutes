@@ -1,4 +1,4 @@
-import { Alert, Button, CloseButton, Group, Modal, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { Phrase } from './phraseStorage.ts'
 
@@ -22,8 +22,8 @@ function DeletePhrase({ phrase, onDelete }: Readonly<Props>) {
 
   return (
     <>
-      <CloseButton size={44} aria-label={`Delete ${phrase.text}`} onClick={open} />
-      <Modal opened={opened} onClose={close} title="Delete this phrase?" withCloseButton={false} centered>
+      <Button variant="default" c="var(--mantine-color-error)" size="md" onClick={open}>Delete</Button>
+      <Modal stackId="delete" opened={opened} onClose={close} title="Delete this phrase?" withCloseButton={false} centered>
         <Stack>
           <Text fw={600} style={{ overflowWrap: 'anywhere' }}>{phrase.text}</Text>
           {deleteFailed && (

@@ -1,4 +1,4 @@
-import { ActionIcon } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useState } from 'react'
 import PhraseDialog from './PhraseDialog.tsx'
 import type { Phrase } from './phraseStorage.ts'
@@ -13,11 +13,7 @@ function EditPhrase({ phrase, onEdit }: Readonly<Props>) {
 
   return (
     <>
-      <ActionIcon variant="subtle" color="gray" c="dimmed" size={44} aria-label={`Edit ${phrase.text}`} onClick={() => setOpened(true)}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" />
-        </svg>
-      </ActionIcon>
+      <Button variant="default" size="md" onClick={() => setOpened(true)}>Edit</Button>
       <PhraseDialog
         title="Edit phrase"
         phrase={phrase}

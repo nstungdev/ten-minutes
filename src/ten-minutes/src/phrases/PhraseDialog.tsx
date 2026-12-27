@@ -21,7 +21,7 @@ function PhraseDialog({ title, phrase, opened, onClose, onSave }: Readonly<Props
 
   return (
     // A tap outside does not close it, so typed text is not lost by accident.
-    <Modal opened={opened} onClose={onClose} title={title} withCloseButton={false} closeOnClickOutside={false}>
+    <Modal stackId="edit" opened={opened} onClose={onClose} title={title} withCloseButton={false} closeOnClickOutside={false}>
       <PhraseForm phrase={phrase} onSave={save} onCancel={onClose} />
     </Modal>
   )
