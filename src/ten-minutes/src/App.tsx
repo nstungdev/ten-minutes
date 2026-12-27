@@ -5,6 +5,8 @@ import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
 import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
+import Settings from './settings/Settings.tsx'
+import { loadSessionSize, saveSessionSize } from './settings/settingsStorage.ts'
 import { markPhrase } from './study/schedule.ts'
 import StudySession from './study/StudySession.tsx'
 import { cssVariablesResolver, theme } from './theme.ts'
@@ -14,6 +16,7 @@ function App() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [studying, setStudying] = useState(false)
+  const [sessionSize, setSessionSize] = useState(loadSessionSize)
 
   function changeSearch(newSearch: string) {
     setSearch(newSearch)
@@ -75,14 +78,21 @@ function App() {
     return true
   }
 
+  function changeSessionSize(size: number) {
+    if (!saveSessionSize(size)) return false
+    setSessionSize(size)
+    return true
+  }
+
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" pos="relative" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
         {studying ? (
-          <StudySession phrases={phrases} onMark={savePhraseMark} onClose={() => setStudying(false)} />
+          <StudySession phrases={phrases} sessionSize={sessionSize} onMark={savePhraseMark} onClose={() => setStudying(false)} />
         ) : (
           <>
+            <Settings sessionSize={sessionSize} onSave={changeSessionSize} />
             <Button size="md" fullWidth mb="xs" onClick={() => setStudying(true)}>Study</Button>
             {/* The import hint and result take the full width below the two buttons. */}
             <Group gap="xs" mb="lg">

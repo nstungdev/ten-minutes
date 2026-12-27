@@ -634,6 +634,85 @@ test('stays on the card when the browser cannot store the mark', () => {
   expect(screen.getByText('first meaning')).toBeDefined()
 })
 
+function openSettings() {
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Settings' }))
+  return { ...dialog, size: dialog.getByLabelText<HTMLInputElement>('Phrases per study session') }
+}
+
+function saveSessionSize(size: string) {
+  const dialog = openSettings()
+  fireEvent.change(dialog.size, { target: { value: size } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+  return dialog
+}
+
+function studyHeading() {
+  fireEvent.click(screen.getByRole('button', { name: 'Study' }))
+  return screen.getByRole('heading', { level: 2 }).textContent
+}
+
+test('studies the number of phrases chosen in the settings, also after the app is reopened', () => {
+  storePhrases(30)
+  render(<App />)
+  expect(openSettings().size.value).toBe('20')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+  saveSessionSize('5')
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(studyHeading()).toBe('Study · 5 left')
+  expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull()
+  for (let i = 1; i <= 5; i++) markCard(`phrase ${i}`, 'Remembered')
+  fireEvent.click(screen.getByRole('button', { name: 'Study more' }))
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Study · 5 left')
+  cleanup()
+  render(<App />)
+  expect(openSettings().size.value).toBe('5')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(studyHeading()).toBe('Study · 5 left')
+})
+
+test.each(['', '0', '101', '2.5', 'ten'])('does not save "%s" as the session size', (size) => {
+  render(<App />)
+
+  const dialog = saveSessionSize(size)
+
+  expect(dialog.getByRole('alert').textContent).toBe('Enter a whole number from 1 to 100.')
+  expect(localStorage.getItem('ten-minutes.settings')).toBeNull()
+})
+
+test('keeps the session size when the change is cancelled', () => {
+  render(<App />)
+  const dialog = openSettings()
+  fireEvent.change(dialog.size, { target: { value: '5' } })
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+  expect(openSettings().size.value).toBe('20')
+})
+
+test('keeps the session size and shows a message when the browser cannot store it', () => {
+  storePhrases(30)
+  render(<App />)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+
+  const dialog = saveSessionSize('5')
+
+  expect(dialog.getByRole('alert').textContent).toBe('Could not save. The browser refused to store the setting.')
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+  expect(studyHeading()).toBe('Study · 20 left')
+})
+
+test.each(['damaged', 'null', '{"sessionSize":0}'])('uses 20 phrases when the stored settings are %s', (stored) => {
+  localStorage.setItem('ten-minutes.settings', stored)
+  render(<App />)
+
+  expect(openSettings().size.value).toBe('20')
+})
+
 test('follows the device between light and dark mode while open', () => {
   const device = Object.assign(new EventTarget(), { matches: false })
   vi.stubGlobal('matchMedia', () => device)

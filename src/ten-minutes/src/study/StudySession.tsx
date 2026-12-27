@@ -3,24 +3,23 @@ import { useRef, useState } from 'react'
 import type { Phrase } from '../phrases/phraseStorage.ts'
 import { duePhrases, nextDueDate } from './schedule.ts'
 
-const SESSION_SIZE = 20
-
 type Props = {
   phrases: Phrase[]
+  sessionSize: number
   onMark: (id: string, remembered: boolean) => boolean
   onClose: () => void
 }
 
-function startQueue(phrases: Phrase[]) {
-  return duePhrases(phrases).slice(0, SESSION_SIZE).map((phrase) => phrase.id)
+function startQueue(phrases: Phrase[], size: number) {
+  return duePhrases(phrases).slice(0, size).map((phrase) => phrase.id)
 }
 
 function formatDate(date: string) {
   return new Date(`${date}T00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
-  const [queue, setQueue] = useState(() => startQueue(phrases))
+function StudySession({ phrases, sessionSize, onMark, onClose }: Readonly<Props>) {
+  const [queue, setQueue] = useState(() => startQueue(phrases, sessionSize))
   const [flipped, setFlipped] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   // From the top of the last card to the bottom of the pressed button.
@@ -93,7 +92,7 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
               </>
             )}
           </Stack>
-          {dueCount > 0 && <Button size="lg" onClick={() => setQueue(startQueue(phrases))}>Study more</Button>}
+          {dueCount > 0 && <Button size="lg" onClick={() => setQueue(startQueue(phrases, sessionSize))}>Study more</Button>}
         </>
       )}
     </Stack>
