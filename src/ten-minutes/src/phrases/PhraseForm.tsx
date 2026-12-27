@@ -5,7 +5,7 @@ type Props = {
   onSave: (text: string, meaning: string) => boolean
 }
 
-function PhraseForm({ onSave }: Props) {
+function PhraseForm({ onSave }: Readonly<Props>) {
   const [text, setText] = useState('')
   const [meaning, setMeaning] = useState('')
   const [textError, setTextError] = useState('')

@@ -7,7 +7,7 @@ type Props = {
   onDelete: (id: string) => boolean
 }
 
-function PhraseList({ phrases, onDelete }: Props) {
+function PhraseList({ phrases, onDelete }: Readonly<Props>) {
   if (phrases.length === 0) {
     return <Text c="dimmed" ta="center">No phrases yet.</Text>
   }
