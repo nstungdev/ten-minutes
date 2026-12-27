@@ -30,9 +30,9 @@ Before you start, tell me which issue you picked: "Planning #<number>: <title>".
    **Steps:** a checklist in build order. Each step can be verified on its own.
    **Tests:** for each acceptance criterion, the test that proves it.
    **Risks:** migrations, breaking changes, security. Write "None" if there are none.
-   **Size:** estimated files and changed lines, including tests, excluding generated files and lockfiles.
+   **Size:** estimated files and changed lines, counted as `.claude/task-limits.md` says.
    ```
 
-4. If the estimate is over about 400 lines or 10 files, propose a split into smaller issues and wait for my decision.
+4. If the estimate is over the line or file limit in `.claude/task-limits.md`, propose a split into smaller issues and wait for my decision.
 5. Show me the plan. Once I approve it, post it with `gh issue comment <number>`.
 6. Remind me to move the task to Ready on the board. Never move it to Ready yourself.
