@@ -79,4 +79,18 @@ test('keeps the typed text when the browser cannot store it', () => {
   expect(screen.getByLabelText<HTMLInputElement>('Phrase').value).toBe('call it a day')
   expect(screen.getByLabelText<HTMLInputElement>('Meaning').value).toBe('nghỉ tay')
   expect(listedPhrases()).toEqual([])
+
+  savePhrase('', 'nghỉ tay')
+
+  expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['Enter a phrase.'])
+})
+
+test('keeps phrases saved in another tab', () => {
+  render(<App />)
+  const otherTab = [{ id: '1', text: 'break the ice', meaning: 'bắt chuyện' }]
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify(otherTab))
+
+  savePhrase('call it a day', 'nghỉ tay')
+
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icebắt chuyện'])
 })

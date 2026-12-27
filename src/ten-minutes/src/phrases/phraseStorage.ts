@@ -11,12 +11,14 @@ export function loadPhrases(): Phrase[] {
   return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
 }
 
-// Returns false when the browser refuses to store the data.
-export function savePhrases(phrases: Phrase[]): boolean {
+// Applies the change to what is stored now, so phrases saved in another tab are kept.
+// Returns null when the phrases cannot be read or the browser refuses to store them.
+export function updatePhrases(change: (phrases: Phrase[]) => Phrase[]): Phrase[] | null {
   try {
+    const phrases = change(loadPhrases())
     localStorage.setItem(STORAGE_KEY, JSON.stringify(phrases))
-    return true
+    return phrases
   } catch {
-    return false
+    return null
   }
 }

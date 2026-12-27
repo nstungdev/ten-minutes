@@ -3,7 +3,7 @@
 <!-- Keep this to about one page. Only write what is hard to see from the code. -->
 
 ## Overview
-A React app that runs entirely in the browser. `App` holds the phrases in state and writes the whole list to storage on every change.
+A React app that runs entirely in the browser. `App` holds the phrases in state and applies every change to the stored list, so phrases saved in another tab are kept.
 
 ## Modules
 Folders are in `src/ten-minutes/`.

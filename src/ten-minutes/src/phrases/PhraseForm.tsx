@@ -17,6 +17,7 @@ function PhraseForm({ onSave }: Props) {
     const newMeaning = meaning.trim()
     setTextError(newText ? '' : 'Enter a phrase.')
     setMeaningError(newMeaning ? '' : 'Enter a meaning.')
+    setSaveFailed(false)
     if (!newText || !newMeaning) return
 
     const saved = onSave(newText, newMeaning)

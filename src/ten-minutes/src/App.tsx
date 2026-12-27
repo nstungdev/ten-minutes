@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import PhraseForm from './phrases/PhraseForm.tsx'
-import { loadPhrases, savePhrases } from './phrases/phraseStorage.ts'
+import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
 
 function App() {
   const [phrases, setPhrases] = useState(loadPhrases)
 
   function addPhrase(text: string, meaning: string) {
-    const newPhrases = [{ id: crypto.randomUUID(), text, meaning }, ...phrases]
-    if (!savePhrases(newPhrases)) return false
+    const newPhrase = { id: crypto.randomUUID(), text, meaning }
+    const newPhrases = updatePhrases((stored) => [newPhrase, ...stored])
+    if (!newPhrases) return false
     setPhrases(newPhrases)
     return true
   }
