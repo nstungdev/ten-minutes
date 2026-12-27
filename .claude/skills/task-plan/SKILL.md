@@ -1,11 +1,11 @@
 ---
 name: task-plan
-description: Write a technical plan for a GitHub Issue and post it as a comment on that issue
+description: Write a technical plan for a GitHub Issue, post it on the issue once approved, then start the build
 disable-model-invocation: true
 argument-hint: "[issue number]"
 ---
 
-Write a plan for a GitHub Issue. Do not change any code in this step.
+Write a plan for a GitHub Issue. Do not change any code before I approve the plan.
 
 Issue number given: $ARGUMENTS
 
@@ -34,5 +34,12 @@ Before you start, tell me which issue you picked: "Planning #<number>: <title>".
    ```
 
 4. If the estimate is over the line or file limit in `.claude/task-limits.md`, propose a split into smaller issues and wait for my decision.
-5. Show me the plan. Once I approve it, post it with `gh issue comment <number>`.
-6. Remind me to move the task to Ready on the board. Never move it to Ready yourself.
+5. Show me the plan and wait for my approval. If I ask for changes, show me the new plan and wait again.
+
+## After I approve the plan
+
+My approval covers all of these steps, so do them without asking again:
+
+1. Post the plan with `gh issue comment <number>`.
+2. Run `./scripts/board.sh set <number> Ready`. Never do this before I approve the plan.
+3. Run the `task-build` skill for `<number>` in the same turn. If I say I only want the plan, stop after step 2.
