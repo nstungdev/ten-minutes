@@ -30,7 +30,7 @@ function PhraseForm({ onSave }: Props) {
   }
 
   return (
-    <Paper component="form" onSubmit={handleSubmit} withBorder shadow="sm" radius="md" p="md" w="calc(100% - 2rem)" maw={480} mx="auto" mb="lg" ta="left">
+    <Paper component="form" onSubmit={handleSubmit} withBorder shadow="sm" radius="md" p="md" mb="lg">
       <Stack>
         <TextInput
           label="Phrase"

@@ -1,4 +1,4 @@
-import { MantineProvider } from '@mantine/core'
+import { Container, MantineProvider, Title } from '@mantine/core'
 import { useState } from 'react'
 import PhraseForm from './phrases/PhraseForm.tsx'
 import PhraseList from './phrases/PhraseList.tsx'
@@ -18,11 +18,11 @@ function App() {
 
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
-      <main>
-        <h1>ten-minutes</h1>
+      <Container component="main" size={512} px="md" pb="lg">
+        <Title ta="center" my="lg">ten-minutes</Title>
         <PhraseForm onSave={addPhrase} />
         <PhraseList phrases={phrases} />
-      </main>
+      </Container>
     </MantineProvider>
   )
 }
