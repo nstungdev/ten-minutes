@@ -20,9 +20,9 @@ Before you start, tell me which issue you picked: "Shipping #<number>: <title>".
 
 ## Check the branch
 
-1. Confirm that the current branch belongs to issue `<number>` and is not `main`. If not, stop and tell me.
+1. Confirm that the current branch belongs to issue `<number>` and is not `master`. If not, stop and tell me.
 2. Run `git status`. Commit changes that belong to this issue. Ask me about any others.
-3. Run `git diff --stat main...HEAD`. If the diff is over 400 lines or 10 files, excluding generated files and lockfiles, stop. Tell me why it grew and suggest how to split it into smaller PRs. Continue only if I agree.
+3. Run `git diff --stat master...HEAD`. If the diff is over 400 lines or 10 files, excluding generated files and lockfiles, stop. Tell me why it grew and suggest how to split it into smaller PRs. Continue only if I agree.
 
 ## Review
 

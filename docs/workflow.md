@@ -20,5 +20,5 @@
 3. In the Project's Workflows, set closed items to move to `Done`.
 4. Fill in `.claude/project.env`.
 5. Fill in the `<...>` placeholders in `CLAUDE.md` and `docs/architecture.md`.
-6. Protect the `main` branch: require a PR and passing CI.
+6. Protect the `master` branch: require a PR and passing CI.
 7. Test the connection with `./scripts/board.sh ready`.

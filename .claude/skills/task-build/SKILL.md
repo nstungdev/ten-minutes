@@ -25,7 +25,7 @@ Before you start, tell me which issue you picked: "Building #<number>: <title>".
 
 ## Build
 
-1. If a branch for this issue exists, switch to it. Otherwise, create `<number>-<short-slug>` from the latest `main`.
+1. If a branch for this issue exists, switch to it. Otherwise, create `<number>-<short-slug>` from the latest `master`.
 2. Run `./scripts/board.sh set <number> "In Progress"`.
 3. For each step in the plan:
    - Write the test and confirm that it fails for the expected reason.

@@ -68,7 +68,6 @@ Work is tracked as GitHub Issues on a GitHub Project board (Backlog â†’ Ready â†
 - Branches are named `<issue-number>-<short-slug>`. PRs follow `.github/pull_request_template.md` and include `Closes #<n>`.
 - `scripts/board.sh` reads `PROJECT_OWNER` and `PROJECT_NUMBER` from `.claude/project.env`. It is a bash script, so on this Windows machine run it with the Bash tool (Git Bash), not PowerShell.
 - `docs/architecture.md` describes the module boundaries; update it in the same PR when a change makes it wrong. Record decisions in `docs/decisions/`, using `0000-template.md` as the template.
-- The default branch is `master`, but the skills, the `reviewer` agent and `.claude/settings.json` say `main`. Use `master` wherever they say `main`.
 
 ## Stack notes
 
