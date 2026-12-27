@@ -14,6 +14,17 @@ export function isDue({ dueDate }: Phrase) {
   return !dueDate || dueDate <= dateInDays(0)
 }
 
+// Studied phrases come first, the longest overdue at the top, then new ones in list order.
+export function duePhrases(phrases: Phrase[]) {
+  const due = phrases.filter(isDue)
+  const studied = due.filter((phrase) => phrase.dueDate)
+  return [...studied.sort((a, b) => a.dueDate!.localeCompare(b.dueDate!)), ...due.filter((phrase) => !phrase.dueDate)]
+}
+
+export function nextDueDate(phrases: Phrase[]) {
+  return phrases.map((phrase) => phrase.dueDate).filter((date) => date !== undefined).sort().at(0)
+}
+
 export function markPhrase(phrase: Phrase, remembered: boolean): Phrase {
   if (!remembered) return { ...phrase, timesRemembered: 0, dueDate: dateInDays(0) }
   // Already remembered in another tab.

@@ -551,20 +551,45 @@ test('studies only due and new phrases, with the meaning hidden until the card i
     { text: 'tomorrow', timesRemembered: 1, dueDate: '2026-03-11' },
     { text: 'overdue', timesRemembered: 1, dueDate: '2026-02-28' },
   ])
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: /^new/ }))
-  expect(screen.queryByText('new meaning')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: /^overdue/ }))
+  expect(screen.queryByText('overdue meaning')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Remembered' })).toBeNull()
 
-  fireEvent.click(screen.getByRole('button', { name: /^new/ }))
-  expect(screen.getByText('new meaning')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: /^overdue/ }))
+  expect(screen.getByText('overdue meaning')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Remembered' }))
   expect(screen.queryByText('today meaning')).toBeNull()
   markCard('today', 'Remembered')
-  markCard('overdue', 'Remembered')
+  markCard('new', 'Remembered')
 
   expect(screen.getByText('No phrases are due today.')).toBeDefined()
+  expect(screen.getByText('Next due: Wednesday 11 March')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Back to phrases' }))
   expect(listedPhrases()).toHaveLength(4)
+})
+
+test('studies at most 20 phrases in a session, shows how many are left, and offers the rest', () => {
+  startStudy(Array.from({ length: 25 }, (_, i) => ({ text: `phrase ${i + 1}.` })))
+  expect(screen.getByRole('heading', { name: 'Study · 20 left' })).toBeDefined()
+
+  markCard('phrase 1\\.', 'Forgot')
+  expect(screen.getByRole('heading', { name: 'Study · 20 left' })).toBeDefined()
+  markCard('phrase 2\\.', 'Remembered')
+  expect(screen.getByRole('heading', { name: 'Study · 19 left' })).toBeDefined()
+  for (let i = 3; i <= 20; i++) markCard(`phrase ${i}\\.`, 'Remembered')
+  markCard('phrase 1\\.', 'Remembered')
+
+  expect(screen.getByText('Session finished. 5 more phrases are due today.')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Study more' }))
+  expect(screen.getByRole('heading', { name: 'Study · 5 left' })).toBeDefined()
+  markCard('phrase 21\\.', 'Remembered')
+})
+
+test('shows no next due date without phrases', () => {
+  startStudy([])
+
+  expect(screen.getByText('No phrases are due today.')).toBeDefined()
+  expect(screen.queryByText(/^Next due/)).toBeNull()
 })
 
 test('brings a forgotten phrase back in the session, then starts it again at 1 day', () => {

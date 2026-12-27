@@ -1,7 +1,9 @@
 import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { useRef, useState } from 'react'
 import type { Phrase } from '../phrases/phraseStorage.ts'
-import { isDue } from './schedule.ts'
+import { duePhrases, nextDueDate } from './schedule.ts'
+
+const SESSION_SIZE = 20
 
 type Props = {
   phrases: Phrase[]
@@ -9,14 +11,25 @@ type Props = {
   onClose: () => void
 }
 
+function startQueue(phrases: Phrase[]) {
+  return duePhrases(phrases).slice(0, SESSION_SIZE).map((phrase) => phrase.id)
+}
+
+function formatDate(date: string) {
+  return new Date(`${date}T00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
 function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
-  const [queue, setQueue] = useState(() => phrases.filter(isDue).map((phrase) => phrase.id))
+  const [queue, setQueue] = useState(() => startQueue(phrases))
   const [flipped, setFlipped] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const card = useRef<HTMLButtonElement>(null)
 
   // Skips phrases that were deleted in another tab.
-  const phrase = queue.map((id) => phrases.find((candidate) => candidate.id === id)).find(Boolean)
+  const left = queue.map((id) => phrases.find((phrase) => phrase.id === id)).filter((phrase) => phrase !== undefined)
+  const phrase = left.at(0)
+  const dueCount = duePhrases(phrases).length
+  const nextDate = nextDueDate(phrases)
 
   function mark(id: string, remembered: boolean) {
     const saved = onMark(id, remembered)
@@ -35,7 +48,7 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
       <Button variant="subtle" size="md" px="xs" pos="absolute" top={0} left={8} aria-label="Back to phrases" onClick={onClose}>
         Back
       </Button>
-      <Title order={2} size="h4" ta="center" lh="42px">Study</Title>
+      <Title order={2} size="h4" ta="center" lh="42px">{phrase ? `Study · ${left.length} left` : 'Study'}</Title>
       {phrase ? (
         <>
           <Paper
@@ -65,7 +78,20 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
           )}
         </>
       ) : (
-        <Text ta="center" role="status">No phrases are due today.</Text>
+        <>
+          {/* As tall as a card with its buttons, so that a double tap on the last card does not press "Study more". */}
+          <Stack mih={306} justify="center" gap="xs" ta="center" role="status">
+            {dueCount > 0 ? (
+              <Text>Session finished. {dueCount === 1 ? '1 more phrase is' : `${dueCount} more phrases are`} due today.</Text>
+            ) : (
+              <>
+                <Text>No phrases are due today.</Text>
+                {nextDate && <Text c="dimmed">Next due: {formatDate(nextDate)}</Text>}
+              </>
+            )}
+          </Stack>
+          {dueCount > 0 && <Button size="lg" onClick={() => setQueue(startQueue(phrases))}>Study more</Button>}
+        </>
       )}
     </Stack>
   )
