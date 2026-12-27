@@ -77,7 +77,7 @@ function App() {
 
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
-      <Container component="main" size={512} px="md" pb="lg">
+      <Container component="main" pos="relative" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
         {studying ? (
           <StudySession phrases={phrases} onMark={savePhraseMark} onClose={() => setStudying(false)} />

@@ -551,6 +551,7 @@ test('studies only due and new phrases, with the meaning hidden until the card i
     { text: 'tomorrow', timesRemembered: 1, dueDate: '2026-03-11' },
     { text: 'overdue', timesRemembered: 1, dueDate: '2026-02-28' },
   ])
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: /^new/ }))
   expect(screen.queryByText('new meaning')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Remembered' })).toBeNull()
 

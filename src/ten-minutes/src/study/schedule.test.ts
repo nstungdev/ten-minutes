@@ -20,6 +20,12 @@ test('waits 1, 3, 7, 14, then 30 days when remembered each time', () => {
   expect(dueDates).toEqual(['2026-01-31', '2026-02-03', '2026-02-10', '2026-02-24', '2026-03-26', '2026-04-25'])
 })
 
+test('does not move on twice when a phrase was already remembered in another tab', () => {
+  const remembered = markPhrase(newPhrase, true)
+
+  expect(markPhrase(remembered, true)).toEqual(remembered)
+})
+
 test('starts again at 1 day after a phrase is forgotten', () => {
   const forgotten = markPhrase({ ...newPhrase, timesRemembered: 4, dueDate: '2026-01-30' }, false)
 

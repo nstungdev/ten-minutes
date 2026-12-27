@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { useRef, useState } from 'react'
 import type { Phrase } from '../phrases/phraseStorage.ts'
 import { isDue } from './schedule.ts'
@@ -31,13 +31,18 @@ function StudySession({ phrases, onMark, onClose }: Readonly<Props>) {
 
   return (
     <Stack>
-      <Button variant="default" size="md" onClick={onClose}>Back to phrases</Button>
+      {/* Beside the app name, away from the Study button, so that a double tap on one does not press the other. */}
+      <Button variant="subtle" size="md" px="xs" pos="absolute" top={0} left={8} aria-label="Back to phrases" onClick={onClose}>
+        Back
+      </Button>
+      <Title order={2} size="h4" ta="center" lh="42px">Study</Title>
       {phrase ? (
         <>
           <Paper
             component="button"
             ref={card}
             type="button"
+            autoFocus
             onClick={() => setFlipped(true)}
             withBorder
             radius="md"

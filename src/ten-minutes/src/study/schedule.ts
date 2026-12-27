@@ -16,6 +16,8 @@ export function isDue({ dueDate }: Phrase) {
 
 export function markPhrase(phrase: Phrase, remembered: boolean): Phrase {
   if (!remembered) return { ...phrase, timesRemembered: 0, dueDate: dateInDays(0) }
+  // Already remembered in another tab.
+  if (!isDue(phrase)) return phrase
   const times = phrase.timesRemembered ?? 0
   const interval = INTERVALS_IN_DAYS[Math.min(times, INTERVALS_IN_DAYS.length - 1)]
   return { ...phrase, timesRemembered: times + 1, dueDate: dateInDays(interval) }
