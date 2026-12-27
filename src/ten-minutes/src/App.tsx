@@ -10,13 +10,20 @@ import { cssVariablesResolver, theme } from './theme.ts'
 function App() {
   const [phrases, setPhrases] = useState(loadPhrases)
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+
+  function changeSearch(newSearch: string) {
+    setSearch(newSearch)
+    setPage(1)
+  }
 
   function addPhrase(text: string, meaning: string) {
     const newPhrase = { id: crypto.randomUUID(), text, meaning }
     const newPhrases = updatePhrases((stored) => [newPhrase, ...stored])
     if (!newPhrases) return false
     setPhrases(newPhrases)
-    setPage(1)
+    // The new phrase may not match the search.
+    changeSearch('')
     return true
   }
 
@@ -36,7 +43,7 @@ function App() {
     })
     if (!newPhrases) return null
     setPhrases(newPhrases)
-    setPage(1)
+    changeSearch('')
     return added
   }
 
@@ -67,6 +74,8 @@ function App() {
         </Group>
         <PhraseList
           phrases={phrases}
+          search={search}
+          onSearchChange={changeSearch}
           page={page}
           onPageChange={setPage}
           onEdit={editPhrase}

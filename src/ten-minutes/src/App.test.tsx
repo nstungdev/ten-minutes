@@ -41,6 +41,10 @@ function openPage(page: number) {
   return scrollIntoView
 }
 
+function searchBox() {
+  return screen.getByRole<HTMLInputElement>('textbox', { name: 'Search phrases' })
+}
+
 function currentPage() {
   return within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('button', { current: 'page' }).textContent
 }
@@ -443,6 +447,64 @@ test('stays on the page after an edit and a delete, until the page is empty', as
   expect(listedPhrases()).toHaveLength(10)
   expect(listedPhrases()[0]).toBe('phrase 1-')
   expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+test('shows the first page of the results while searching, and all phrases when cleared', () => {
+  storePhrases(31)
+  render(<App />)
+  openPage(2)
+
+  fireEvent.change(searchBox(), { target: { value: 'PHRASE 1' } })
+  expect(currentPage()).toBe('1')
+  expect(listedPhrases().slice(0, 2)).toEqual(['phrase 1-', 'phrase 10-'])
+  openPage(2)
+  expect(listedPhrases()).toEqual(['phrase 19-'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+  expect(searchBox().value).toBe('')
+  expect(document.activeElement).toBe(searchBox())
+  expect(currentPage()).toBe('1')
+  expect(listedPhrases()[1]).toBe('phrase 2-')
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+})
+
+test('says that nothing matches the search, unlike an empty list', () => {
+  render(<App />)
+  expect(screen.queryByRole('textbox')).toBeNull()
+  savePhrase('call it a day', 'nghỉ tay')
+
+  fireEvent.change(searchBox(), { target: { value: 'break the ice' } })
+
+  expect(screen.getByText('No phrases match your search.')).toBeDefined()
+  expect(screen.queryByText('No phrases yet.')).toBeNull()
+  expect(listedPhrases()).toEqual([])
+})
+
+test('clears the search after adding or importing, so the new phrase is shown', async () => {
+  storePhrases(1)
+  const { container } = render(<App />)
+
+  fireEvent.change(searchBox(), { target: { value: 'phrase' } })
+  savePhrase('call it a day', 'nghỉ tay')
+  expect(searchBox().value).toBe('')
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'phrase 1-'])
+
+  fireEvent.change(searchBox(), { target: { value: 'phrase' } })
+  importCsv(container, 'break the ice,bắt chuyện')
+  await screen.findByRole('status')
+  expect(searchBox().value).toBe('')
+  expect(listedPhrases()[0]).toBe('break the icebắt chuyện')
+})
+
+test('keeps the search after deleting a result', async () => {
+  storePhrases(12)
+  render(<App />)
+  fireEvent.change(searchBox(), { target: { value: 'phrase 1' } })
+
+  fireEvent.click((await openDeleteDialog('phrase 11')).getByRole('button', { name: 'Delete' }))
+
+  expect(searchBox().value).toBe('phrase 1')
+  expect(listedPhrases()).toEqual(['phrase 1-', 'phrase 10-', 'phrase 12-'])
 })
 
 test('imports nothing from a file with a bad row', async () => {

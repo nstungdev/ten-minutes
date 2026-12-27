@@ -1,19 +1,23 @@
-import { Pagination, SimpleGrid, Text } from '@mantine/core'
+import { CloseButton, Pagination, SimpleGrid, Text, TextInput } from '@mantine/core'
 import { useRef } from 'react'
 import PhraseCard from './PhraseCard.tsx'
 import type { Phrase } from './phraseStorage.ts'
+import { searchPhrases } from './searchPhrases.ts'
 
 const PAGE_SIZE = 10
 
 type Props = {
   phrases: Phrase[]
+  search: string
+  onSearchChange: (search: string) => void
   page: number
   onPageChange: (page: number) => void
   onEdit: (id: string, text: string, meaning: string) => boolean
   onDelete: (id: string) => boolean
 }
 
-function PhraseList({ phrases, page, onPageChange, onEdit, onDelete }: Readonly<Props>) {
+function PhraseList({ phrases, search, onSearchChange, page, onPageChange, onEdit, onDelete }: Readonly<Props>) {
+  const searchBox = useRef<HTMLInputElement>(null)
   // Mantine types the ref of a SimpleGrid as a div, also when it renders a ul.
   const list = useRef<HTMLDivElement>(null)
 
@@ -21,7 +25,8 @@ function PhraseList({ phrases, page, onPageChange, onEdit, onDelete }: Readonly<
     return <Text c="dimmed" ta="center">No phrases yet.</Text>
   }
 
-  const pageCount = Math.ceil(phrases.length / PAGE_SIZE)
+  const found = searchPhrases(phrases, search)
+  const pageCount = Math.ceil(found.length / PAGE_SIZE)
   // The page may be gone after a delete.
   const shownPage = Math.min(page, pageCount)
 
@@ -30,11 +35,32 @@ function PhraseList({ phrases, page, onPageChange, onEdit, onDelete }: Readonly<
     list.current?.scrollIntoView()
   }
 
+  function clearSearch() {
+    onSearchChange('')
+    searchBox.current?.focus()
+  }
+
   return (
     <>
+      <TextInput
+        ref={searchBox}
+        aria-label="Search phrases"
+        placeholder="Search phrases"
+        size="md"
+        mb="lg"
+        autoComplete="off"
+        value={search}
+        onChange={(event) => onSearchChange(event.currentTarget.value)}
+        rightSectionWidth={44}
+        rightSection={search && <CloseButton variant="transparent" size={44} aria-label="Clear search" onClick={clearSearch} />}
+      />
+      {/* Always on the page, so that screen readers announce the message when it appears. */}
+      <div aria-live="polite">
+        {found.length === 0 && <Text c="dimmed" ta="center">No phrases match your search.</Text>}
+      </div>
       {/* Safari drops the list role when the bullets are hidden, so set it for VoiceOver. */}
       <SimpleGrid component="ul" ref={list} role="list" cols={2} spacing="sm" m={0} p={0} style={{ listStyle: 'none', scrollMarginTop: 'var(--mantine-spacing-md)' }}>
-        {phrases.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE).map((phrase) => (
+        {found.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE).map((phrase) => (
           <li key={phrase.id}>
             <PhraseCard phrase={phrase} onEdit={onEdit} onDelete={onDelete} />
           </li>
