@@ -1,0 +1,7 @@
+[build]
+  base = "src/ten-minutes"
+  command = "npm run build"
+  publish = "dist" # relative to base
+
+[build.environment]
+  NODE_VERSION = "24"
