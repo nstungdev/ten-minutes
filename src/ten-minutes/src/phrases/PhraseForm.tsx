@@ -1,3 +1,4 @@
+import { Alert, Button, Paper, Stack, TextInput } from '@mantine/core'
 import { useState, type SubmitEvent } from 'react'
 
 type Props = {
@@ -29,26 +30,30 @@ function PhraseForm({ onSave }: Props) {
   }
 
   return (
-    <form className="phrase-form" onSubmit={handleSubmit}>
-      <label htmlFor="phrase-text">Phrase</label>
-      <input
-        id="phrase-text"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        aria-describedby="phrase-text-error"
-      />
-      {textError && <p id="phrase-text-error" role="alert">{textError}</p>}
-      <label htmlFor="phrase-meaning">Meaning</label>
-      <input
-        id="phrase-meaning"
-        value={meaning}
-        onChange={(event) => setMeaning(event.target.value)}
-        aria-describedby="phrase-meaning-error"
-      />
-      {meaningError && <p id="phrase-meaning-error" role="alert">{meaningError}</p>}
-      {saveFailed && <p role="alert">Could not save. The browser refused to store the phrase.</p>}
-      <button type="submit">Save</button>
-    </form>
+    <Paper component="form" onSubmit={handleSubmit} withBorder shadow="sm" radius="md" p="md" w="calc(100% - 2rem)" maw={480} mx="auto" mb="lg" ta="left">
+      <Stack>
+        <TextInput
+          label="Phrase"
+          size="lg"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          error={textError}
+          errorProps={{ role: 'alert' }}
+        />
+        <TextInput
+          label="Meaning"
+          size="lg"
+          value={meaning}
+          onChange={(event) => setMeaning(event.target.value)}
+          error={meaningError}
+          errorProps={{ role: 'alert' }}
+        />
+        {saveFailed && (
+          <Alert color="red">Could not save. The browser refused to store the phrase.</Alert>
+        )}
+        <Button type="submit" size="lg">Save</Button>
+      </Stack>
+    </Paper>
   )
 }
 
