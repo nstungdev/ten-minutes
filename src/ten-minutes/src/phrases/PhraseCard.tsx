@@ -1,5 +1,5 @@
 import { Group, Modal, Paper, Stack, Text } from '@mantine/core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import DeletePhrase from './DeletePhrase.tsx'
 import EditPhrase from './EditPhrase.tsx'
 import type { Phrase } from './phraseStorage.ts'
@@ -12,12 +12,14 @@ type Props = {
 
 function PhraseCard({ phrase, onEdit, onDelete }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
+  const card = useRef<HTMLButtonElement>(null)
 
   return (
     // The stack lets only the top dialog react to Escape. The edit and delete dialogs join it with their stackId.
     <Modal.Stack>
       <Paper
         component="button"
+        ref={card}
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpened(true)}
@@ -36,6 +38,8 @@ function PhraseCard({ phrase, onEdit, onDelete }: Readonly<Props>) {
         stackId="details"
         opened={opened}
         onClose={() => setOpened(false)}
+        // A stacked dialog does not give focus back when it closes.
+        onExitTransitionEnd={() => card.current?.focus({ preventScroll: true })}
         title="Phrase details"
         closeButtonProps={{ 'aria-label': 'Close', size: 44 }}
         centered

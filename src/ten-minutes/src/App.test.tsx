@@ -176,6 +176,20 @@ test('shows edit and delete only in the details of a phrase', () => {
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
+test('returns focus to the card when its details close', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const card = screen.getByRole('button', { name: /^call it a day/ })
+  card.focus()
+  const details = openDetails('call it a day')
+  await waitFor(() => expect(document.activeElement).toBe(details.getByRole('button', { name: 'Close' })))
+
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(card))
+})
+
 test('closes only the edit dialog on Escape', async () => {
   render(<App />)
   savePhrase('call it a day', 'nghỉ tay')
