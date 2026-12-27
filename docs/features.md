@@ -17,4 +17,7 @@ Format:
 
 ---
 
-No features yet.
+## Phrases
+- Add an English phrase with its meaning. Both are required, and spaces around them are removed.
+- The list shows the newest phrase first. Phrases stay in this browser only.
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2
