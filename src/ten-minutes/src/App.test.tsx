@@ -31,13 +31,18 @@ function listedPhrases() {
   return screen.queryAllByRole('listitem').map((item) => item.textContent)
 }
 
+function openDetails(phrase: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${phrase}`) }))
+  return within(screen.getByRole('dialog', { name: 'Phrase details' }))
+}
+
 async function openDeleteDialog(phrase: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Delete ${phrase}` }))
+  fireEvent.click(openDetails(phrase).getByRole('button', { name: 'Delete' }))
   return within(await screen.findByRole('dialog', { name: 'Delete this phrase?' }))
 }
 
 async function openEditDialog(phrase: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Edit ${phrase}` }))
+  fireEvent.click(openDetails(phrase).getByRole('button', { name: 'Edit' }))
   return within(await screen.findByRole('dialog', { name: 'Edit phrase' }))
 }
 
@@ -157,6 +162,45 @@ test('keeps phrases saved in another tab', () => {
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icebắt chuyện'])
 })
 
+test('shows edit and delete only in the details of a phrase', () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  expect(screen.queryByRole('button', { name: /^(Edit|Delete)/ })).toBeNull()
+
+  const details = openDetails('call it a day')
+
+  expect(details.getByText('call it a day')).toBeDefined()
+  expect(details.getByText('nghỉ tay')).toBeDefined()
+  expect(details.getAllByRole('button').map((button) => button.textContent)).toEqual(['', 'Edit', 'Delete'])
+  fireEvent.click(details.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('returns focus to the card when its details close', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const card = screen.getByRole('button', { name: /^call it a day/ })
+  card.focus()
+  const details = openDetails('call it a day')
+  await waitFor(() => expect(document.activeElement).toBe(details.getByRole('button', { name: 'Close' })))
+
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(card))
+})
+
+test('closes only the edit dialog on Escape', async () => {
+  render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const dialog = await openEditDialog('call it a day')
+
+  fireEvent.keyDown(dialog.getByLabelText('Phrase'), { key: 'Escape' })
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit phrase' })).toBeNull())
+  expect(screen.getByRole('dialog', { name: 'Phrase details' })).toBeDefined()
+})
+
 test('deletes a phrase after confirming, also after the app is reopened', async () => {
   const { unmount } = render(<App />)
   savePhrase('break the ice', 'bắt chuyện')
@@ -166,6 +210,7 @@ test('deletes a phrase after confirming, also after the app is reopened', async 
   expect(dialog.getByText('break the ice')).toBeDefined()
   fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
 
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
   unmount()
   render(<App />)
@@ -179,7 +224,8 @@ test('keeps the phrase when the delete is cancelled', async () => {
   const dialog = await openDeleteDialog('call it a day')
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete this phrase?' })).toBeNull())
+  expect(screen.getByRole('dialog', { name: 'Phrase details' })).toBeDefined()
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
   unmount()
   render(<App />)
@@ -223,7 +269,10 @@ test('edits a phrase in place, also after the app is reopened', async () => {
   typeInDialog(dialog, ' break the ice ', ' phá băng ')
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
 
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit phrase' })).toBeNull())
+  const details = within(screen.getByRole('dialog', { name: 'Phrase details' }))
+  expect(details.getByText('break the ice')).toBeDefined()
+  expect(details.getByText('phá băng')).toBeDefined()
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay', 'break the icephá băng'])
   unmount()
   render(<App />)
@@ -239,7 +288,8 @@ test('keeps the phrase when the edit is cancelled', async () => {
   typeInDialog(dialog, 'break the ice', 'bắt chuyện')
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit phrase' })).toBeNull())
+  expect(openDetails('call it a day').getByText('nghỉ tay')).toBeDefined()
   expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
   expect(localStorage.getItem('ten-minutes.phrases')).toBe(stored)
   expect(typedInDialog(await openEditDialog('call it a day'))).toEqual(['call it a day', 'nghỉ tay'])
