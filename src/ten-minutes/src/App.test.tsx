@@ -38,3 +38,17 @@ test('lists saved phrases, newest first, and clears the form', () => {
   expect(screen.getByLabelText<HTMLInputElement>('Phrase').value).toBe('')
   expect(screen.getByLabelText<HTMLInputElement>('Meaning').value).toBe('')
 })
+
+test.each([
+  { phrase: '', meaning: 'nghỉ tay', messages: ['Enter a phrase.'] },
+  { phrase: 'call it a day', meaning: '', messages: ['Enter a meaning.'] },
+  { phrase: '  ', meaning: '  ', messages: ['Enter a phrase.', 'Enter a meaning.'] },
+])('does not save "$phrase" with meaning "$meaning"', ({ phrase, meaning, messages }) => {
+  render(<App />)
+
+  savePhrase(phrase, meaning)
+
+  expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(messages)
+  expect(listedPhrases()).toEqual([])
+  expect(localStorage).toHaveLength(0)
+})
