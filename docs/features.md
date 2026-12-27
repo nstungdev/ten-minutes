@@ -20,9 +20,11 @@ Format:
 ## Phrases
 - Add an English phrase with its meaning. Both are required, and spaces around them are removed.
 - The list shows the newest phrase first. Phrases stay in this browser only.
+- Import phrases from a UTF-8 CSV file with two columns, phrase then meaning, separated by commas, semicolons or tabs. A `phrase,meaning` header is optional.
+- An import goes to the top of the list and skips phrases already in it, ignoring letter case. One bad row stops the whole import.
 - Edit a phrase with the pencil beside it. The same rules apply as when adding, and it keeps its place in the list.
 - Delete a phrase with the X beside it, after confirming. This cannot be undone.
-- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #11, #12
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #5, #11, #12
 
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.

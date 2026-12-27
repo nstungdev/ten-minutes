@@ -40,6 +40,11 @@ function typedInDialog(dialog: Dialog) {
   return ['Phrase', 'Meaning'].map((label) => dialog.getByLabelText<HTMLInputElement>(label).value)
 }
 
+function importCsv(container: HTMLElement, csv: string) {
+  const file = new File([csv], 'phrases.csv', { type: 'text/csv' })
+  fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } })
+}
+
 test('shows the app name and an empty phrase list message', () => {
   render(<App />)
 
@@ -250,6 +255,43 @@ test('keeps phrases saved in another tab when editing', async () => {
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
 
   expect(listedPhrases()).toEqual(['break the icebắt chuyện', 'call it a nightđi ngủ'])
+})
+
+test('imports new phrases on top and skips listed ones, also after the app is reopened', async () => {
+  const { container, unmount } = render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+
+  importCsv(container, 'phrase,meaning\nbreak the ice,bắt chuyện\nCall It A Day,khác\nno worries,không sao\nNo worries,khác')
+
+  expect((await screen.findByRole('status')).textContent).toBe('Phrases added: 2. Already in the list: 2.')
+  const expected = ['break the icebắt chuyện', 'no worrieskhông sao', 'call it a daynghỉ tay']
+  expect(listedPhrases()).toEqual(expected)
+  unmount()
+  render(<App />)
+  expect(listedPhrases()).toEqual(expected)
+})
+
+test('imports nothing from a file with a bad row', async () => {
+  const { container } = render(<App />)
+  savePhrase('call it a day', 'nghỉ tay')
+  const stored = localStorage.getItem('ten-minutes.phrases')
+
+  importCsv(container, 'break the ice,bắt chuyện\nno worries,')
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Nothing was imported. Row 2 has no meaning.')
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(stored)
+})
+
+test('imports nothing when the browser cannot store it', async () => {
+  const { container } = render(<App />)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+
+  importCsv(container, 'break the ice,bắt chuyện')
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Nothing was imported. The browser refused to store the phrases.')
+  expect(listedPhrases()).toEqual([])
 })
 
 test('follows the device between light and dark mode while open', () => {

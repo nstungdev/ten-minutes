@@ -1,5 +1,7 @@
 import { Container, MantineProvider, Paper, Title } from '@mantine/core'
 import { useState } from 'react'
+import ImportPhrases from './phrases/ImportPhrases.tsx'
+import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseForm from './phrases/PhraseForm.tsx'
 import PhraseList from './phrases/PhraseList.tsx'
 import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
@@ -14,6 +16,25 @@ function App() {
     if (!newPhrases) return false
     setPhrases(newPhrases)
     return true
+  }
+
+  function importPhrases(rows: CsvRow[]) {
+    let added = 0
+    const newPhrases = updatePhrases((stored) => {
+      const known = new Set(stored.map((phrase) => phrase.text.toLowerCase()))
+      const imported = rows
+        .filter(({ text }) => {
+          const isNew = !known.has(text.toLowerCase())
+          known.add(text.toLowerCase())
+          return isNew
+        })
+        .map((row) => ({ id: crypto.randomUUID(), ...row }))
+      added = imported.length
+      return [...imported, ...stored]
+    })
+    if (!newPhrases) return null
+    setPhrases(newPhrases)
+    return added
   }
 
   function editPhrase(id: string, text: string, meaning: string) {
@@ -39,6 +60,7 @@ function App() {
         <Paper withBorder shadow="sm" radius="md" p="md" mb="lg">
           <PhraseForm onSave={addPhrase} />
         </Paper>
+        <ImportPhrases onImport={importPhrases} />
         <PhraseList phrases={phrases} onEdit={editPhrase} onDelete={deletePhrase} />
       </Container>
     </MantineProvider>
