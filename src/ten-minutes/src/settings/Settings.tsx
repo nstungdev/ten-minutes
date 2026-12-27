@@ -34,8 +34,7 @@ function Settings({ sessionSize, onSave }: Readonly<Props>) {
   return (
     <>
       <ActionIcon variant="subtle" color="gray" c="dimmed" size={44} pos="absolute" top={0} right={8} fz={28} aria-label="Settings" onClick={open}>
-        {/* The second character asks for the plain symbol instead of the emoji. */}
-        {'\u2699\uFE0E'}
+        {'\u2699\uFE0E' /* A gear, as a plain symbol where the device has one. */}
       </ActionIcon>
       <Modal opened={opened} onClose={() => setOpened(false)} title="Settings" withCloseButton={false} closeOnClickOutside={false}>
         <form onSubmit={save}>
