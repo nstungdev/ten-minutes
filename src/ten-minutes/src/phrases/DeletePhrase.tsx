@@ -7,7 +7,7 @@ type Props = {
   onDelete: (id: string) => boolean
 }
 
-function DeletePhrase({ phrase, onDelete }: Props) {
+function DeletePhrase({ phrase, onDelete }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
 
