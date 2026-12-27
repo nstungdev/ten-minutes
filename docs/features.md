@@ -19,7 +19,7 @@ Format:
 
 ## Phrases
 - Add an English phrase with its meaning in a dialog. Both are required, and spaces around them are removed.
-- Phrases are cards, two per row, newest first. Long text is cut off after two lines. Press a card for its details, with the full text. Each page has 20 phrases; adding or importing goes back to the first page. Phrases stay in this browser only.
+- Phrases are cards, two per row, newest first. Long text is cut off after two lines. Press a card for its details, with the full text. Each page has 10 phrases; adding or importing goes back to the first page. Phrases stay in this browser only.
 - Import phrases from a UTF-8 CSV file with two columns, phrase then meaning, separated by commas, semicolons or tabs. A `phrase,meaning` header is optional.
 - An import goes to the top of the list and skips phrases already in it, ignoring letter case. One bad row stops the whole import.
 - Edit a phrase from its details. The same rules apply as when adding, and it keeps its place in the list.

@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import PhraseCard from './PhraseCard.tsx'
 import type { Phrase } from './phraseStorage.ts'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 type Props = {
   phrases: Phrase[]
