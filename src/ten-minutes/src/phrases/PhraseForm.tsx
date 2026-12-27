@@ -1,4 +1,4 @@
-import { Alert, Button, Paper, Stack, TextInput } from '@mantine/core'
+import { Alert, Button, Stack, TextInput } from '@mantine/core'
 import { useState, type SubmitEvent } from 'react'
 
 type Props = {
@@ -30,7 +30,7 @@ function PhraseForm({ onSave }: Readonly<Props>) {
   }
 
   return (
-    <Paper component="form" onSubmit={handleSubmit} withBorder shadow="sm" radius="md" p="md" mb="lg">
+    <form onSubmit={handleSubmit}>
       <Stack>
         <TextInput
           label="Phrase"
@@ -53,7 +53,7 @@ function PhraseForm({ onSave }: Readonly<Props>) {
         )}
         <Button type="submit" size="lg">Save</Button>
       </Stack>
-    </Paper>
+    </form>
   )
 }
 
