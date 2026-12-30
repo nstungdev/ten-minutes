@@ -640,7 +640,7 @@ test('stays on the card when the browser cannot store the mark', () => {
 function openSettings() {
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Settings' }))
-  return { ...dialog, size: dialog.getByLabelText<HTMLInputElement>('Phrases per study session') }
+  return { ...dialog, size: dialog.getByLabelText<HTMLInputElement>('Cards per study session') }
 }
 
 function saveSessionSize(size: string) {
@@ -846,4 +846,91 @@ test('opens a word saved without details', () => {
 test('hides the switch between lists during a study session', () => {
   startStudy([{ text: 'new' }])
   expect(screen.queryByRole('radio')).toBeNull()
+})
+
+// Today is 10 March 2026, as in startStudy.
+function openVocabulary(words: { text: string; timesRemembered?: number; dueDate?: string; example?: string }[]) {
+  vi.useFakeTimers({ now: new Date(2026, 2, 10, 12), toFake: ['Date'] })
+  localStorage.setItem('ten-minutes.words', JSON.stringify(words.map((word) => ({ id: word.text, meaning: `${word.text} meaning`, ...word }))))
+  render(<App />)
+  openList('Vocabulary')
+}
+
+test('studies only due and new words, up to the number in the settings, and phrases apart from them', () => {
+  storePhrases(1)
+  openVocabulary([
+    { text: 'new' },
+    { text: 'today', timesRemembered: 1, dueDate: '2026-03-10' },
+    { text: 'tomorrow', timesRemembered: 1, dueDate: '2026-03-11' },
+    { text: 'overdue', timesRemembered: 1, dueDate: '2026-02-28' },
+  ])
+  saveSessionSize('2')
+
+  expect(studyHeading()).toBe('Study · 2 left')
+  markCard('overdue', 'Remembered')
+  markCard('today', 'Remembered')
+  expect(screen.getByText('Session finished. 1 more word is due today.')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Study more' }))
+  markCard('new', 'Remembered')
+  expect(screen.getByText('No words are due today.')).toBeDefined()
+  expect(screen.getByText('Next due: Wednesday 11 March')).toBeDefined()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Back to words' }))
+  expect(listedPhrases()).toHaveLength(4)
+  openList('Phrases')
+  expect(studyHeading()).toBe('Study · 1 left')
+  expect(screen.getByRole('button', { name: /^phrase 1/ })).toBeDefined()
+})
+
+test('shows only the word on a card, then its meaning and the details it has', () => {
+  const details = { pronunciation: '/ˈrɪvə/', partOfSpeech: 'noun', example: 'We swam in the river.' }
+  openVocabulary([{ text: 'river', ...details }, { text: 'swim' }])
+  studyHeading()
+
+  const card = screen.getByRole('button', { name: /^river/ })
+  expect(card.textContent).toBe('riverPress to see the meaning')
+  fireEvent.click(card)
+  expect(card.textContent).toBe('river/ˈrɪvə/nounriver meaningWe swam in the river.')
+  fireEvent.click(screen.getByRole('button', { name: 'Remembered' }))
+
+  fireEvent.click(screen.getByRole('button', { name: /^swim/ }))
+  expect(screen.getByRole('button', { name: /^swim/ }).textContent).toBe('swimswim meaning')
+})
+
+test('plans words like phrases, and keeps their marks when the app is reopened during a session', () => {
+  storePhrases(1)
+  const phrases = localStorage.getItem('ten-minutes.phrases')
+  const dueDate = '2026-03-10'
+  openVocabulary([
+    ...[1, 2, 3, 4, 5].map((timesRemembered) => ({ text: `step ${timesRemembered}`, timesRemembered, dueDate })),
+    { text: 'forgotten', timesRemembered: 3, dueDate },
+    { text: 'new' },
+    { text: 'left' },
+  ])
+  studyHeading()
+
+  for (const step of [1, 2, 3, 4, 5]) markCard(`step ${step}`, 'Remembered')
+  markCard('forgotten', 'Forgot')
+  markCard('new', 'Remembered')
+  markCard('left', 'Forgot')
+  markCard('forgotten', 'Remembered')
+  cleanup()
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(studyHeading()).toBe('Study · 1 left')
+  expect(screen.getByRole('button', { name: /^left/ })).toBeDefined()
+  const words: { dueDate: string }[] = JSON.parse(localStorage.getItem('ten-minutes.words')!)
+  expect(words.map((word) => word.dueDate)).toEqual([
+    '2026-03-13', '2026-03-17', '2026-03-24', '2026-04-09', '2026-04-09', '2026-03-11', '2026-03-11', '2026-03-10',
+  ])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
+})
+
+test('shows no next due date without words', () => {
+  openVocabulary([])
+  studyHeading()
+
+  expect(screen.getByText('No words are due today.')).toBeDefined()
+  expect(screen.queryByText(/^Next due/)).toBeNull()
 })

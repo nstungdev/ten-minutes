@@ -1,9 +1,10 @@
 import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { useRef, useState } from 'react'
-import type { Phrase } from '../phrases/phraseStorage.ts'
+import type { Kind, Phrase } from '../phrases/phraseStorage.ts'
 import { duePhrases, nextDueDate } from './schedule.ts'
 
 type Props = {
+  kind: Kind
   phrases: Phrase[]
   sessionSize: number
   onMark: (id: string, remembered: boolean) => boolean
@@ -18,7 +19,7 @@ function formatDate(date: string) {
   return new Date(`${date}T00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-function StudySession({ phrases, sessionSize, onMark, onClose }: Readonly<Props>) {
+function StudySession({ kind, phrases, sessionSize, onMark, onClose }: Readonly<Props>) {
   const [queue, setQueue] = useState(() => startQueue(phrases, sessionSize))
   const [flipped, setFlipped] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -47,7 +48,7 @@ function StudySession({ phrases, sessionSize, onMark, onClose }: Readonly<Props>
   return (
     <Stack>
       {/* Beside the app name, away from the Study button, so that a double tap on one does not press the other. */}
-      <Button variant="subtle" size="md" px="xs" pos="absolute" top={0} left={8} aria-label="Back to phrases" onClick={onClose}>
+      <Button variant="subtle" size="md" px="xs" pos="absolute" top={0} left={8} aria-label={`Back to ${kind}s`} onClick={onClose}>
         Back
       </Button>
       <Title order={2} size="h4" ta="center" lh="42px">{phrase ? `Study · ${left.length} left` : 'Study'}</Title>
@@ -67,7 +68,14 @@ function StudySession({ phrases, sessionSize, onMark, onClose }: Readonly<Props>
           >
             <Text component="span" display="block" fw={600} size="xl" mb="md">{phrase.text}</Text>
             <Text component="span" display="block" size="lg" c={flipped ? undefined : 'dimmed'} aria-live="polite">
-              {flipped ? phrase.meaning : 'Press to see the meaning'}
+              {flipped ? (
+                <>
+                  {phrase.pronunciation && <Text component="span" inherit display="block">{phrase.pronunciation}</Text>}
+                  {phrase.partOfSpeech && <Text component="span" inherit display="block" c="dimmed">{phrase.partOfSpeech}</Text>}
+                  {phrase.meaning}
+                  {phrase.example && <Text component="span" inherit display="block" mt="md" fs="italic">{phrase.example}</Text>}
+                </>
+              ) : 'Press to see the meaning'}
             </Text>
           </Paper>
           {saveFailed && <Alert color="red" role="alert">Could not save. The browser refused to store your answer.</Alert>}
@@ -84,10 +92,10 @@ function StudySession({ phrases, sessionSize, onMark, onClose }: Readonly<Props>
           {/* Keeps "Study more" below the button that was just pressed, so that a double tap does not press it. */}
           <Stack mih={dueCount > 0 ? usedHeight : 240} justify={dueCount > 0 ? 'flex-end' : 'center'} gap="xs" ta="center" role="status">
             {dueCount > 0 ? (
-              <Text>Session finished. {dueCount === 1 ? '1 more phrase is' : `${dueCount} more phrases are`} due today.</Text>
+              <Text>Session finished. {dueCount === 1 ? `1 more ${kind} is` : `${dueCount} more ${kind}s are`} due today.</Text>
             ) : (
               <>
-                <Text>No phrases are due today.</Text>
+                <Text>No {kind}s are due today.</Text>
                 {nextDate && <Text c="dimmed">Next due: {formatDate(nextDate)}</Text>}
               </>
             )}
