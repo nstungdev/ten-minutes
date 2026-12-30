@@ -27,6 +27,11 @@ Format:
 - Delete a phrase from its details, after confirming. This cannot be undone.
 - Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #5, #11, #12, #27, #28, #29, #31
 
+## Vocabulary
+- Switch between Phrases and Vocabulary below the app name. The app opens on Phrases. Vocabulary is a separate list, so words are not in the phrase list or in study sessions.
+- Add a word with its meaning, with the same rules as a phrase. Words are cards, newest first, all on one page. Press a card for the full text. Words cannot be edited or deleted yet.
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #46
+
 ## Study
 - Study the phrases due today, one card at a time, at most 20 in a session. Change this number, from 1 to 100, with the gear button on the phrase list. Overdue phrases come first and new ones last. New phrases are due at once. Press the card to see the meaning, then mark it.
 - A remembered phrase is next due after 1, 3, 7, 14, then 30 days. A forgotten one comes back in the same session and starts again at 1 day.
