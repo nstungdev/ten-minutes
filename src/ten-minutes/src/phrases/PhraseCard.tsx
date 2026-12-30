@@ -8,7 +8,7 @@ type Props = {
   kind?: Kind
   phrase: Phrase
   onEdit: (id: string, text: string, meaning: string, details: WordDetails) => boolean
-  onDelete?: (id: string) => boolean
+  onDelete: (id: string) => boolean
 }
 
 function PhraseCard({ kind, phrase, onEdit, onDelete }: Readonly<Props>) {
@@ -53,7 +53,7 @@ function PhraseCard({ kind, phrase, onEdit, onDelete }: Readonly<Props>) {
           {phrase.example && <Text fs="italic">{phrase.example}</Text>}
           <Group grow>
             <EditPhrase kind={kind} phrase={phrase} onEdit={onEdit} />
-            {onDelete && <DeletePhrase phrase={phrase} onDelete={onDelete} />}
+            <DeletePhrase kind={kind} phrase={phrase} onDelete={onDelete} />
           </Group>
         </Stack>
       </Modal>
