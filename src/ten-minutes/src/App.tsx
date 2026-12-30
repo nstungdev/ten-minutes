@@ -64,13 +64,17 @@ function App() {
     return added
   }
 
-  // Changes one phrase or word in the list that is open.
-  function changeOne(id: string, change: (phrase: Phrase) => Phrase) {
-    const changed = updatePhrases((stored) => stored.map((phrase) => (phrase.id === id ? change(phrase) : phrase)), kind)
+  // Changes the list that is open.
+  function changeList(change: (stored: Phrase[]) => Phrase[]) {
+    const changed = updatePhrases(change, kind)
     if (!changed) return false
     if (kind === 'word') setWords(changed)
     else setPhrases(changed)
     return true
+  }
+
+  function changeOne(id: string, change: (phrase: Phrase) => Phrase) {
+    return changeList((stored) => stored.map((phrase) => (phrase.id === id ? change(phrase) : phrase)))
   }
 
   function editPhrase(id: string, text: string, meaning: string, details: WordDetails) {
@@ -78,10 +82,7 @@ function App() {
   }
 
   function deletePhrase(id: string) {
-    const newPhrases = updatePhrases((stored) => stored.filter((phrase) => phrase.id !== id))
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
-    return true
+    return changeList((stored) => stored.filter((phrase) => phrase.id !== id))
   }
 
   function saveMark(id: string, remembered: boolean) {
@@ -122,7 +123,7 @@ function App() {
             <Group mb="lg">
               <AddPhrase kind="word" onAdd={addWord} />
             </Group>
-            <WordList words={words} onEdit={editPhrase} />
+            <WordList words={words} onEdit={editPhrase} onDelete={deletePhrase} />
           </>
         ) : (
           <>

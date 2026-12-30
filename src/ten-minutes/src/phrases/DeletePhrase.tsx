@@ -1,13 +1,14 @@
 import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
-import type { Phrase } from './phraseStorage.ts'
+import type { Kind, Phrase } from './phraseStorage.ts'
 
 type Props = {
+  kind?: Kind
   phrase: Phrase
   onDelete: (id: string) => boolean
 }
 
-function DeletePhrase({ phrase, onDelete }: Readonly<Props>) {
+function DeletePhrase({ kind = 'phrase', phrase, onDelete }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
 
@@ -23,7 +24,7 @@ function DeletePhrase({ phrase, onDelete }: Readonly<Props>) {
   return (
     <>
       <Button variant="default" c="var(--mantine-color-error)" size="md" onClick={open}>Delete</Button>
-      <Modal stackId="delete" opened={opened} onClose={close} title="Delete this phrase?" withCloseButton={false} centered>
+      <Modal stackId="delete" opened={opened} onClose={close} title={`Delete this ${kind}?`} withCloseButton={false} centered>
         <Stack>
           <Text fw={600} style={{ overflowWrap: 'anywhere' }}>{phrase.text}</Text>
           {deleteFailed && (
