@@ -1,7 +1,7 @@
 import { CloseButton, Pagination, SimpleGrid, Text, TextInput } from '@mantine/core'
 import { useRef } from 'react'
 import PhraseCard from './PhraseCard.tsx'
-import type { Phrase } from './phraseStorage.ts'
+import type { Phrase, WordDetails } from './phraseStorage.ts'
 import { searchPhrases } from './searchPhrases.ts'
 
 const PAGE_SIZE = 10
@@ -12,7 +12,7 @@ type Props = {
   onSearchChange: (search: string) => void
   page: number
   onPageChange: (page: number) => void
-  onEdit: (id: string, text: string, meaning: string) => boolean
+  onEdit: (id: string, text: string, meaning: string, details: WordDetails) => boolean
   onDelete: (id: string) => boolean
 }
 

@@ -797,7 +797,7 @@ test('shows the full word and meaning when a word is pressed', () => {
   const details = within(screen.getByRole('dialog', { name: 'Word details' }))
   expect(details.getByText('river')).toBeDefined()
   expect(details.getByText('dòng sông')).toBeDefined()
-  expect(details.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close'])
+  expect(details.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Close', 'Edit'])
 })
 
 test('shows only the details that were entered, also after the app is reopened', () => {
@@ -815,9 +815,9 @@ test('shows only the details that were entered, also after the app is reopened',
   render(<App />)
   openList('Vocabulary')
 
-  expect(openWord('river').textContent).toBe('Word detailsriver/ˈrɪvə/noundòng sôngWe swam in the river.')
+  expect(openWord('river').textContent).toBe('Word detailsriver/ˈrɪvə/noundòng sôngWe swam in the river.Edit')
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  expect(openWord('swim').textContent).toBe('Word detailsswimverbbơi')
+  expect(openWord('swim').textContent).toBe('Word detailsswimverbbơiEdit')
 })
 
 test('offers eight parts of speech, and asks for details only for words', () => {
@@ -840,7 +840,82 @@ test('opens a word saved without details', () => {
   render(<App />)
   openList('Vocabulary')
 
-  expect(openWord('river').textContent).toBe('Word detailsriverdòng sông')
+  expect(openWord('river').textContent).toBe('Word detailsriverdòng sôngEdit')
+})
+
+const WORD_FIELDS = ['Word', 'Meaning', 'Pronunciation (optional)', 'Part of speech (optional)', 'Example (optional)']
+const SWIM = { id: '2', text: 'swim', meaning: 'bơi' }
+const RIVER = { id: '1', text: 'river', meaning: 'dòng sông', timesRemembered: 2, dueDate: '2026-03-10' }
+const RIVER_DETAILS = { pronunciation: '/ˈrɪvə/', partOfSpeech: 'noun', example: 'We swam in the river.' }
+
+// Stores "swim" (newest) and "river", which has details and study progress, and edits "river".
+async function openWordEdit() {
+  localStorage.setItem('ten-minutes.words', JSON.stringify([SWIM, { ...RIVER, ...RIVER_DETAILS }]))
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+  fireEvent.click(within(openWord('river')).getByRole('button', { name: 'Edit' }))
+  return { unmount, dialog: within(await screen.findByRole('dialog', { name: 'Edit word' })) }
+}
+
+function typeWord(dialog: Dialog, values: string[]) {
+  WORD_FIELDS.forEach((label, i) => fireEvent.change(dialog.getByLabelText(label), { target: { value: values[i] } }))
+}
+
+function storedWords() {
+  return JSON.parse(localStorage.getItem('ten-minutes.words')!)
+}
+
+test('edits every field of a word in place, keeping its progress, also after the app is reopened', async () => {
+  const phrases = JSON.stringify([{ id: '1', text: 'call it a day', meaning: 'nghỉ tay' }])
+  localStorage.setItem('ten-minutes.phrases', phrases)
+  const { unmount, dialog } = await openWordEdit()
+  expect(WORD_FIELDS.map((label) => dialog.getByLabelText<HTMLInputElement>(label).value)).toEqual([
+    'river', 'dòng sông', '/ˈrɪvə/', 'noun', 'We swam in the river.',
+  ])
+
+  typeWord(dialog, [' flow ', ' chảy ', ' /fləʊ/ ', 'verb', ' Rivers flow. '])
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit word' })).toBeNull())
+  const details = 'Word detailsflow/fləʊ/verbchảyRivers flow.Edit'
+  expect(screen.getByRole('dialog', { name: 'Word details' }).textContent).toBe(details)
+  expect(listedPhrases()).toEqual(['swimbơi', 'flowchảy'])
+  expect(storedWords()).toEqual([
+    SWIM,
+    { ...RIVER, text: 'flow', meaning: 'chảy', pronunciation: '/fləʊ/', partOfSpeech: 'verb', example: 'Rivers flow.' },
+  ])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
+  unmount()
+  render(<App />)
+  openList('Vocabulary')
+  expect(listedPhrases()).toEqual(['swimbơi', 'flowchảy'])
+  expect(openWord('flow').textContent).toBe(details)
+})
+
+test('removes the details that an edit leaves empty', async () => {
+  const { dialog } = await openWordEdit()
+
+  typeWord(dialog, ['river', 'dòng sông', '', '', ' '])
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit word' })).toBeNull())
+  expect(screen.getByRole('dialog', { name: 'Word details' }).textContent).toBe('Word detailsriverdòng sôngEdit')
+  expect(storedWords()).toEqual([SWIM, RIVER])
+})
+
+test.each([
+  { word: 'flow', meaning: 'chảy', button: 'Cancel', messages: [] },
+  { word: ' ', meaning: 'chảy', button: 'Save', messages: ['Enter a word.'] },
+  { word: 'flow', meaning: '', button: 'Save', messages: ['Enter a meaning.'] },
+])('keeps the word when an edit to "$word" with meaning "$meaning" ends with $button', async ({ word, meaning, button, messages }) => {
+  const { dialog } = await openWordEdit()
+
+  typeWord(dialog, [word, meaning, '', 'verb', ''])
+  fireEvent.click(dialog.getByRole('button', { name: button }))
+
+  expect(screen.queryAllByRole('alert').map((alert) => alert.textContent)).toEqual(messages)
+  expect(listedPhrases()).toEqual(['swimbơi', 'riverdòng sông'])
+  expect(storedWords()).toEqual([SWIM, { ...RIVER, ...RIVER_DETAILS }])
 })
 
 test('hides the switch between lists during a study session', () => {
