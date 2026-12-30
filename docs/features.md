@@ -30,7 +30,8 @@ Format:
 ## Vocabulary
 - Switch between Phrases and Vocabulary below the app name. The app opens on Phrases. Vocabulary is a separate list, so words are not in the phrase list or in study sessions.
 - Add a word with its meaning, with the same rules as a phrase. Words are cards, newest first, all on one page. Press a card for the full text. Words cannot be edited or deleted yet.
-- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #46
+- When adding a word, optionally give its pronunciation, part of speech and an example sentence. The word's details show the ones that were given.
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #46, #47
 
 ## Study
 - Study the phrases due today, one card at a time, at most 20 in a session. Change this number, from 1 to 100, with the gear button on the phrase list. Overdue phrases come first and new ones last. New phrases are due at once. Press the card to see the meaning, then mark it.

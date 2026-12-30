@@ -4,7 +4,7 @@ import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
-import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
+import { loadPhrases, updatePhrases, type WordDetails } from './phrases/phraseStorage.ts'
 import WordList from './phrases/WordList.tsx'
 import Settings from './settings/Settings.tsx'
 import { loadSessionSize, saveSessionSize } from './settings/settingsStorage.ts'
@@ -36,8 +36,8 @@ function App() {
     return true
   }
 
-  function addWord(text: string, meaning: string) {
-    const newWords = updatePhrases((stored) => [{ id: crypto.randomUUID(), text, meaning }, ...stored], 'word')
+  function addWord(text: string, meaning: string, details: WordDetails) {
+    const newWords = updatePhrases((stored) => [{ id: crypto.randomUUID(), text, meaning, ...details }, ...stored], 'word')
     if (!newWords) return false
     setWords(newWords)
     return true

@@ -1,17 +1,20 @@
-import { Alert, Button, Group, Stack, TextInput } from '@mantine/core'
+import { Alert, Button, Group, NativeSelect, Stack, TextInput } from '@mantine/core'
 import { useState, type SubmitEvent } from 'react'
-import type { Kind, Phrase } from './phraseStorage.ts'
+import { PARTS_OF_SPEECH, type Kind, type Phrase, type WordDetails } from './phraseStorage.ts'
 
 type Props = {
   kind?: Kind
   phrase?: Phrase
-  onSave: (text: string, meaning: string) => boolean
+  onSave: (text: string, meaning: string, details: WordDetails) => boolean
   onCancel: () => void
 }
 
 function PhraseForm({ kind = 'phrase', phrase, onSave, onCancel }: Readonly<Props>) {
   const [text, setText] = useState(phrase?.text ?? '')
   const [meaning, setMeaning] = useState(phrase?.meaning ?? '')
+  const [pronunciation, setPronunciation] = useState('')
+  const [partOfSpeech, setPartOfSpeech] = useState('')
+  const [example, setExample] = useState('')
   const [textError, setTextError] = useState('')
   const [meaningError, setMeaningError] = useState('')
   const [saveFailed, setSaveFailed] = useState(false)
@@ -25,7 +28,12 @@ function PhraseForm({ kind = 'phrase', phrase, onSave, onCancel }: Readonly<Prop
     setSaveFailed(false)
     if (!newText || !newMeaning) return
 
-    setSaveFailed(!onSave(newText, newMeaning))
+    const details = {
+      pronunciation: pronunciation.trim() || undefined,
+      partOfSpeech: partOfSpeech || undefined,
+      example: example.trim() || undefined,
+    }
+    setSaveFailed(!onSave(newText, newMeaning, details))
   }
 
   return (
@@ -47,6 +55,32 @@ function PhraseForm({ kind = 'phrase', phrase, onSave, onCancel }: Readonly<Prop
           error={meaningError}
           errorProps={{ role: 'alert' }}
         />
+        {kind === 'word' && (
+          <>
+            <TextInput
+              label="Pronunciation (optional)"
+              size="lg"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              value={pronunciation}
+              onChange={(event) => setPronunciation(event.target.value)}
+            />
+            <NativeSelect
+              label="Part of speech (optional)"
+              size="lg"
+              data={['', ...PARTS_OF_SPEECH]}
+              value={partOfSpeech}
+              onChange={(event) => setPartOfSpeech(event.target.value)}
+            />
+            <TextInput
+              label="Example (optional)"
+              size="lg"
+              value={example}
+              onChange={(event) => setExample(event.target.value)}
+            />
+          </>
+        )}
         {saveFailed && (
           <Alert color="red">Could not save. The browser refused to store the {kind}.</Alert>
         )}

@@ -1,6 +1,6 @@
 import { Modal } from '@mantine/core'
 import PhraseForm from './PhraseForm.tsx'
-import type { Kind, Phrase } from './phraseStorage.ts'
+import type { Kind, Phrase, WordDetails } from './phraseStorage.ts'
 
 type Props = {
   title: string
@@ -8,14 +8,14 @@ type Props = {
   phrase?: Phrase
   opened: boolean
   onClose: () => void
-  onSave: (text: string, meaning: string) => boolean
+  onSave: (text: string, meaning: string, details: WordDetails) => boolean
 }
 
 function PhraseDialog({ title, kind, phrase, opened, onClose, onSave }: Readonly<Props>) {
-  function save(text: string, meaning: string) {
+  function save(text: string, meaning: string, details: WordDetails) {
     // The form can still be pressed during the closing animation.
     if (!opened) return true
-    const saved = onSave(text, meaning)
+    const saved = onSave(text, meaning, details)
     if (saved) onClose()
     return saved
   }
