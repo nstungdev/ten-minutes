@@ -20,6 +20,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [studying, setStudying] = useState(false)
   const [sessionSize, setSessionSize] = useState(loadSessionSize)
+  const kind = list === 'Vocabulary' ? 'word' : 'phrase'
 
   function changeSearch(newSearch: string) {
     setSearch(newSearch)
@@ -79,12 +80,15 @@ function App() {
     return true
   }
 
-  function savePhraseMark(id: string, remembered: boolean) {
-    const newPhrases = updatePhrases((stored) =>
+  // Saves to the list that is being studied.
+  function saveMark(id: string, remembered: boolean) {
+    const marked = updatePhrases((stored) =>
       stored.map((phrase) => (phrase.id === id ? markPhrase(phrase, remembered) : phrase)),
+      kind,
     )
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
+    if (!marked) return false
+    if (kind === 'word') setWords(marked)
+    else setPhrases(marked)
     return true
   }
 
@@ -108,9 +112,17 @@ function App() {
           style={{ visibility: studying ? 'hidden' : undefined }}
         />
         {studying ? (
-          <StudySession phrases={phrases} sessionSize={sessionSize} onMark={savePhraseMark} onClose={() => setStudying(false)} />
-        ) : list === 'Vocabulary' ? (
+          <StudySession
+            kind={kind}
+            phrases={kind === 'word' ? words : phrases}
+            sessionSize={sessionSize}
+            onMark={saveMark}
+            onClose={() => setStudying(false)}
+          />
+        ) : kind === 'word' ? (
           <>
+            <Settings sessionSize={sessionSize} onSave={changeSessionSize} />
+            <Button size="md" fullWidth mb="xs" onClick={() => setStudying(true)}>Study</Button>
             <Group mb="lg">
               <AddPhrase kind="word" onAdd={addWord} />
             </Group>

@@ -40,7 +40,7 @@ function Settings({ sessionSize, onSave }: Readonly<Props>) {
         <form onSubmit={save}>
           <Stack>
             <TextInput
-              label="Phrases per study session"
+              label="Cards per study session"
               size="lg"
               inputMode="numeric"
               autoComplete="off"
