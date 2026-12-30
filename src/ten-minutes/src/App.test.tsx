@@ -9,6 +9,9 @@ vi.mock('./theme.ts', async (load) => {
   return { ...module, theme: { ...module.theme, components } }
 })
 
+// jsdom has no ResizeObserver, which Mantine's SegmentedControl needs.
+globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
@@ -722,4 +725,76 @@ test('follows the device between light and dark mode while open', () => {
   device.dispatchEvent(Object.assign(new Event('change'), { matches: true }))
 
   expect(document.documentElement.dataset.mantineColorScheme).toBe('dark')
+})
+
+function openList(name: 'Phrases' | 'Vocabulary') {
+  fireEvent.click(screen.getByRole('radio', { name }))
+}
+
+function saveWord(word: string, meaning: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Add word' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Add word' }))
+  fireEvent.change(dialog.getByLabelText('Word'), { target: { value: word } })
+  fireEvent.change(dialog.getByLabelText('Meaning'), { target: { value: meaning } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+}
+
+test('lists saved words, newest first, also after the app is reopened', () => {
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+  expect(screen.getByText('No words yet.')).toBeDefined()
+
+  saveWord(' village ', ' ngôi làng ')
+  saveWord('river', 'dòng sông')
+  expect(listedPhrases()).toEqual(['riverdòng sông', 'villagengôi làng'])
+  unmount()
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(listedPhrases()).toEqual(['riverdòng sông', 'villagengôi làng'])
+})
+
+test.each([
+  { word: '', meaning: 'dòng sông', message: 'Enter a word.' },
+  { word: 'river', meaning: ' ', message: 'Enter a meaning.' },
+])('does not save the word "$word" with meaning "$meaning"', ({ word, meaning, message }) => {
+  render(<App />)
+  openList('Vocabulary')
+
+  saveWord(word, meaning)
+
+  expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([message])
+  expect(localStorage).toHaveLength(0)
+})
+
+test('keeps words and phrases apart, and leaves stored phrases unchanged', () => {
+  const stored = JSON.stringify([{ id: '1', text: 'call it a day', meaning: 'nghỉ tay', timesRemembered: 2, dueDate: '2026-03-10' }])
+  localStorage.setItem('ten-minutes.phrases', stored)
+  render(<App />)
+
+  openList('Vocabulary')
+  saveWord('river', 'dòng sông')
+  expect(listedPhrases()).toEqual(['riverdòng sông'])
+  openList('Phrases')
+
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(stored)
+})
+
+test('shows the full word and meaning when a word is pressed', () => {
+  render(<App />)
+  openList('Vocabulary')
+  saveWord('river', 'dòng sông')
+
+  fireEvent.click(screen.getByRole('button', { name: /^river/ }))
+
+  const details = within(screen.getByRole('dialog', { name: 'Word details' }))
+  expect(details.getByText('river')).toBeDefined()
+  expect(details.getByText('dòng sông')).toBeDefined()
+  expect(details.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close'])
+})
+
+test('hides the switch between lists during a study session', () => {
+  startStudy([{ text: 'new' }])
+  expect(screen.queryByRole('radio')).toBeNull()
 })
