@@ -9,6 +9,9 @@ vi.mock('./theme.ts', async (load) => {
   return { ...module, theme: { ...module.theme, components } }
 })
 
+// jsdom has no ResizeObserver, which Mantine's SegmentedControl needs.
+globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
@@ -637,7 +640,7 @@ test('stays on the card when the browser cannot store the mark', () => {
 function openSettings() {
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Settings' }))
-  return { ...dialog, size: dialog.getByLabelText<HTMLInputElement>('Phrases per study session') }
+  return { ...dialog, size: dialog.getByLabelText<HTMLInputElement>('Cards per study session') }
 }
 
 function saveSessionSize(size: string) {
@@ -722,4 +725,339 @@ test('follows the device between light and dark mode while open', () => {
   device.dispatchEvent(Object.assign(new Event('change'), { matches: true }))
 
   expect(document.documentElement.dataset.mantineColorScheme).toBe('dark')
+})
+
+function openList(name: 'Phrases' | 'Vocabulary') {
+  fireEvent.click(screen.getByRole('radio', { name }))
+}
+
+function saveWord(word: string, meaning: string, details: Record<string, string> = {}) {
+  fireEvent.click(screen.getByRole('button', { name: 'Add word' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Add word' }))
+  for (const [label, value] of Object.entries({ Word: word, Meaning: meaning, ...details })) {
+    fireEvent.change(dialog.getByLabelText(label), { target: { value } })
+  }
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+}
+
+function openWord(word: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${word}`) }))
+  return screen.getByRole('dialog', { name: 'Word details' })
+}
+
+test('lists saved words, newest first, also after the app is reopened', () => {
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+  expect(screen.getByText('No words yet.')).toBeDefined()
+
+  saveWord(' village ', ' ngôi làng ')
+  saveWord('river', 'dòng sông')
+  expect(listedPhrases()).toEqual(['riverdòng sông', 'villagengôi làng'])
+  unmount()
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(listedPhrases()).toEqual(['riverdòng sông', 'villagengôi làng'])
+})
+
+test.each([
+  { word: '', meaning: 'dòng sông', message: 'Enter a word.' },
+  { word: 'river', meaning: ' ', message: 'Enter a meaning.' },
+])('does not save the word "$word" with meaning "$meaning"', ({ word, meaning, message }) => {
+  render(<App />)
+  openList('Vocabulary')
+
+  saveWord(word, meaning)
+
+  expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([message])
+  expect(localStorage).toHaveLength(0)
+})
+
+test('keeps words and phrases apart, and leaves stored phrases unchanged', () => {
+  const stored = JSON.stringify([{ id: '1', text: 'call it a day', meaning: 'nghỉ tay', timesRemembered: 2, dueDate: '2026-03-10' }])
+  localStorage.setItem('ten-minutes.phrases', stored)
+  render(<App />)
+
+  openList('Vocabulary')
+  saveWord('river', 'dòng sông')
+  expect(listedPhrases()).toEqual(['riverdòng sông'])
+  openList('Phrases')
+
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(stored)
+})
+
+test('shows the full word and meaning when a word is pressed', () => {
+  render(<App />)
+  openList('Vocabulary')
+  saveWord('river', 'dòng sông')
+
+  fireEvent.click(screen.getByRole('button', { name: /^river/ }))
+
+  const details = within(screen.getByRole('dialog', { name: 'Word details' }))
+  expect(details.getByText('river')).toBeDefined()
+  expect(details.getByText('dòng sông')).toBeDefined()
+  expect(details.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Close', 'Edit', 'Delete'])
+})
+
+test('shows only the details that were entered, also after the app is reopened', () => {
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+  saveWord('river', 'dòng sông', {
+    'Pronunciation (optional)': ' /ˈrɪvə/ ',
+    'Part of speech (optional)': 'noun',
+    'Example (optional)': ' We swam in the river. ',
+  })
+  saveWord('swim', 'bơi', { 'Part of speech (optional)': 'verb', 'Example (optional)': '  ' })
+  // The cards in the list stay short.
+  expect(listedPhrases()).toEqual(['swimbơi', 'riverdòng sông'])
+  unmount()
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(openWord('river').textContent).toBe('Word detailsriver/ˈrɪvə/noundòng sôngWe swam in the river.EditDelete')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(openWord('swim').textContent).toBe('Word detailsswimverbbơiEditDelete')
+})
+
+test('offers eight parts of speech, and asks for details only for words', () => {
+  render(<App />)
+  expect(openAddDialog().getAllByRole('textbox')).toHaveLength(2)
+  expect(screen.queryByRole('combobox')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  openList('Vocabulary')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Add word' }))
+
+  const options = within(screen.getByLabelText('Part of speech (optional)')).getAllByRole<HTMLOptionElement>('option')
+  expect(options.map((option) => option.value)).toEqual([
+    '', 'noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'interjection',
+  ])
+})
+
+test('opens a word saved without details', () => {
+  localStorage.setItem('ten-minutes.words', JSON.stringify([{ id: '1', text: 'river', meaning: 'dòng sông' }]))
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(openWord('river').textContent).toBe('Word detailsriverdòng sôngEditDelete')
+})
+
+const WORD_FIELDS = ['Word', 'Meaning', 'Pronunciation (optional)', 'Part of speech (optional)', 'Example (optional)']
+const SWIM = { id: '2', text: 'swim', meaning: 'bơi' }
+const RIVER = { id: '1', text: 'river', meaning: 'dòng sông', timesRemembered: 2, dueDate: '2026-03-10' }
+const RIVER_DETAILS = { pronunciation: '/ˈrɪvə/', partOfSpeech: 'noun', example: 'We swam in the river.' }
+
+// Stores "swim" (newest) and "river", which has details and study progress, and edits "river".
+async function openWordEdit() {
+  localStorage.setItem('ten-minutes.words', JSON.stringify([SWIM, { ...RIVER, ...RIVER_DETAILS }]))
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+  fireEvent.click(within(openWord('river')).getByRole('button', { name: 'Edit' }))
+  return { unmount, dialog: within(await screen.findByRole('dialog', { name: 'Edit word' })) }
+}
+
+function typeWord(dialog: Dialog, values: string[]) {
+  WORD_FIELDS.forEach((label, i) => fireEvent.change(dialog.getByLabelText(label), { target: { value: values[i] } }))
+}
+
+function storedWords() {
+  return JSON.parse(localStorage.getItem('ten-minutes.words')!)
+}
+
+test('edits every field of a word in place, keeping its progress, also after the app is reopened', async () => {
+  const phrases = JSON.stringify([{ id: '1', text: 'call it a day', meaning: 'nghỉ tay' }])
+  localStorage.setItem('ten-minutes.phrases', phrases)
+  const { unmount, dialog } = await openWordEdit()
+  expect(WORD_FIELDS.map((label) => dialog.getByLabelText<HTMLInputElement>(label).value)).toEqual([
+    'river', 'dòng sông', '/ˈrɪvə/', 'noun', 'We swam in the river.',
+  ])
+
+  typeWord(dialog, [' flow ', ' chảy ', ' /fləʊ/ ', 'verb', ' Rivers flow. '])
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit word' })).toBeNull())
+  const details = 'Word detailsflow/fləʊ/verbchảyRivers flow.EditDelete'
+  expect(screen.getByRole('dialog', { name: 'Word details' }).textContent).toBe(details)
+  expect(listedPhrases()).toEqual(['swimbơi', 'flowchảy'])
+  expect(storedWords()).toEqual([
+    SWIM,
+    { ...RIVER, text: 'flow', meaning: 'chảy', pronunciation: '/fləʊ/', partOfSpeech: 'verb', example: 'Rivers flow.' },
+  ])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
+  unmount()
+  render(<App />)
+  openList('Vocabulary')
+  expect(listedPhrases()).toEqual(['swimbơi', 'flowchảy'])
+  expect(openWord('flow').textContent).toBe(details)
+})
+
+test('removes the details that an edit leaves empty', async () => {
+  const { dialog } = await openWordEdit()
+
+  typeWord(dialog, ['river', 'dòng sông', '', '', ' '])
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit word' })).toBeNull())
+  expect(screen.getByRole('dialog', { name: 'Word details' }).textContent).toBe('Word detailsriverdòng sôngEditDelete')
+  expect(storedWords()).toEqual([SWIM, RIVER])
+})
+
+test.each([
+  { word: 'flow', meaning: 'chảy', button: 'Cancel', messages: [] },
+  { word: ' ', meaning: 'chảy', button: 'Save', messages: ['Enter a word.'] },
+  { word: 'flow', meaning: '', button: 'Save', messages: ['Enter a meaning.'] },
+])('keeps the word when an edit to "$word" with meaning "$meaning" ends with $button', async ({ word, meaning, button, messages }) => {
+  const { dialog } = await openWordEdit()
+
+  typeWord(dialog, [word, meaning, '', 'verb', ''])
+  fireEvent.click(dialog.getByRole('button', { name: button }))
+
+  expect(screen.queryAllByRole('alert').map((alert) => alert.textContent)).toEqual(messages)
+  expect(listedPhrases()).toEqual(['swimbơi', 'riverdòng sông'])
+  expect(storedWords()).toEqual([SWIM, { ...RIVER, ...RIVER_DETAILS }])
+})
+
+async function openWordDelete(word: string) {
+  fireEvent.click(within(openWord(word)).getByRole('button', { name: 'Delete' }))
+  return within(await screen.findByRole('dialog', { name: 'Delete this word?' }))
+}
+
+test('deletes only the word that is confirmed, also after the app is reopened', async () => {
+  // The phrase has the same id as the deleted word.
+  const phrases = JSON.stringify([{ id: SWIM.id, text: 'call it a day', meaning: 'nghỉ tay' }])
+  localStorage.setItem('ten-minutes.phrases', phrases)
+  localStorage.setItem('ten-minutes.words', JSON.stringify([SWIM, { ...RIVER, ...RIVER_DETAILS }]))
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+
+  const dialog = await openWordDelete('swim')
+  expect(dialog.getByText('swim')).toBeDefined()
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(listedPhrases()).toEqual(['riverdòng sông'])
+  expect(storedWords()).toEqual([{ ...RIVER, ...RIVER_DETAILS }])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
+  unmount()
+  render(<App />)
+  expect(listedPhrases()).toEqual(['call it a daynghỉ tay'])
+  openList('Vocabulary')
+  expect(listedPhrases()).toEqual(['riverdòng sông'])
+})
+
+test('keeps the word when the delete is cancelled', async () => {
+  localStorage.setItem('ten-minutes.words', JSON.stringify([SWIM]))
+  render(<App />)
+  openList('Vocabulary')
+
+  const dialog = await openWordDelete('swim')
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete this word?' })).toBeNull())
+  expect(screen.getByRole('dialog', { name: 'Word details' })).toBeDefined()
+  expect(listedPhrases()).toEqual(['swimbơi'])
+  expect(storedWords()).toEqual([SWIM])
+})
+
+test('does not study a deleted word', async () => {
+  openVocabulary([{ text: 'swim' }, { text: 'river' }])
+
+  fireEvent.click((await openWordDelete('swim')).getByRole('button', { name: 'Delete' }))
+
+  expect(studyHeading()).toBe('Study · 1 left')
+  markCard('river', 'Remembered')
+  expect(screen.getByText('No words are due today.')).toBeDefined()
+})
+
+test('hides the switch between lists during a study session', () => {
+  startStudy([{ text: 'new' }])
+  expect(screen.queryByRole('radio')).toBeNull()
+})
+
+// Today is 10 March 2026, as in startStudy.
+function openVocabulary(words: { text: string; timesRemembered?: number; dueDate?: string; example?: string }[]) {
+  vi.useFakeTimers({ now: new Date(2026, 2, 10, 12), toFake: ['Date'] })
+  localStorage.setItem('ten-minutes.words', JSON.stringify(words.map((word) => ({ id: word.text, meaning: `${word.text} meaning`, ...word }))))
+  render(<App />)
+  openList('Vocabulary')
+}
+
+test('studies only due and new words, up to the number in the settings, and phrases apart from them', () => {
+  storePhrases(1)
+  openVocabulary([
+    { text: 'new' },
+    { text: 'today', timesRemembered: 1, dueDate: '2026-03-10' },
+    { text: 'tomorrow', timesRemembered: 1, dueDate: '2026-03-11' },
+    { text: 'overdue', timesRemembered: 1, dueDate: '2026-02-28' },
+  ])
+  saveSessionSize('2')
+
+  expect(studyHeading()).toBe('Study · 2 left')
+  markCard('overdue', 'Remembered')
+  markCard('today', 'Remembered')
+  expect(screen.getByText('Session finished. 1 more word is due today.')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Study more' }))
+  markCard('new', 'Remembered')
+  expect(screen.getByText('No words are due today.')).toBeDefined()
+  expect(screen.getByText('Next due: Wednesday 11 March')).toBeDefined()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Back to words' }))
+  expect(listedPhrases()).toHaveLength(4)
+  openList('Phrases')
+  expect(studyHeading()).toBe('Study · 1 left')
+  expect(screen.getByRole('button', { name: /^phrase 1/ })).toBeDefined()
+})
+
+test('shows only the word on a card, then its meaning and the details it has', () => {
+  const details = { pronunciation: '/ˈrɪvə/', partOfSpeech: 'noun', example: 'We swam in the river.' }
+  openVocabulary([{ text: 'river', ...details }, { text: 'swim' }])
+  studyHeading()
+
+  const card = screen.getByRole('button', { name: /^river/ })
+  expect(card.textContent).toBe('riverPress to see the meaning')
+  fireEvent.click(card)
+  expect(card.textContent).toBe('river/ˈrɪvə/nounriver meaningWe swam in the river.')
+  fireEvent.click(screen.getByRole('button', { name: 'Remembered' }))
+
+  fireEvent.click(screen.getByRole('button', { name: /^swim/ }))
+  expect(screen.getByRole('button', { name: /^swim/ }).textContent).toBe('swimswim meaning')
+})
+
+test('plans words like phrases, and keeps their marks when the app is reopened during a session', () => {
+  storePhrases(1)
+  const phrases = localStorage.getItem('ten-minutes.phrases')
+  const dueDate = '2026-03-10'
+  openVocabulary([
+    ...[1, 2, 3, 4, 5].map((timesRemembered) => ({ text: `step ${timesRemembered}`, timesRemembered, dueDate })),
+    { text: 'forgotten', timesRemembered: 3, dueDate },
+    { text: 'new' },
+    { text: 'left' },
+  ])
+  studyHeading()
+
+  for (const step of [1, 2, 3, 4, 5]) markCard(`step ${step}`, 'Remembered')
+  markCard('forgotten', 'Forgot')
+  markCard('new', 'Remembered')
+  markCard('left', 'Forgot')
+  markCard('forgotten', 'Remembered')
+  cleanup()
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(studyHeading()).toBe('Study · 1 left')
+  expect(screen.getByRole('button', { name: /^left/ })).toBeDefined()
+  const words: { dueDate: string }[] = JSON.parse(localStorage.getItem('ten-minutes.words')!)
+  expect(words.map((word) => word.dueDate)).toEqual([
+    '2026-03-13', '2026-03-17', '2026-03-24', '2026-04-09', '2026-04-09', '2026-03-11', '2026-03-11', '2026-03-10',
+  ])
+  expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
+})
+
+test('shows no next due date without words', () => {
+  openVocabulary([])
+  studyHeading()
+
+  expect(screen.getByText('No words are due today.')).toBeDefined()
+  expect(screen.queryByText(/^Next due/)).toBeNull()
 })

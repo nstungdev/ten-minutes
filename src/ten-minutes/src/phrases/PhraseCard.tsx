@@ -2,15 +2,16 @@ import { Group, Modal, Paper, Stack, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import DeletePhrase from './DeletePhrase.tsx'
 import EditPhrase from './EditPhrase.tsx'
-import type { Phrase } from './phraseStorage.ts'
+import type { Kind, Phrase, WordDetails } from './phraseStorage.ts'
 
 type Props = {
+  kind?: Kind
   phrase: Phrase
-  onEdit: (id: string, text: string, meaning: string) => boolean
+  onEdit: (id: string, text: string, meaning: string, details: WordDetails) => boolean
   onDelete: (id: string) => boolean
 }
 
-function PhraseCard({ phrase, onEdit, onDelete }: Readonly<Props>) {
+function PhraseCard({ kind, phrase, onEdit, onDelete }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   const card = useRef<HTMLButtonElement>(null)
 
@@ -40,16 +41,19 @@ function PhraseCard({ phrase, onEdit, onDelete }: Readonly<Props>) {
         onClose={() => setOpened(false)}
         // A stacked dialog does not give focus back when it closes.
         onExitTransitionEnd={() => card.current?.focus({ preventScroll: true })}
-        title="Phrase details"
+        title={kind === 'word' ? 'Word details' : 'Phrase details'}
         closeButtonProps={{ 'aria-label': 'Close', size: 44 }}
         centered
       >
         <Stack style={{ overflowWrap: 'anywhere' }}>
           <Text fw={600} size="lg">{phrase.text}</Text>
+          {phrase.pronunciation && <Text>{phrase.pronunciation}</Text>}
+          {phrase.partOfSpeech && <Text c="dimmed">{phrase.partOfSpeech}</Text>}
           <Text>{phrase.meaning}</Text>
+          {phrase.example && <Text fs="italic">{phrase.example}</Text>}
           <Group grow>
-            <EditPhrase phrase={phrase} onEdit={onEdit} />
-            <DeletePhrase phrase={phrase} onDelete={onDelete} />
+            <EditPhrase kind={kind} phrase={phrase} onEdit={onEdit} />
+            <DeletePhrase kind={kind} phrase={phrase} onDelete={onDelete} />
           </Group>
         </Stack>
       </Modal>

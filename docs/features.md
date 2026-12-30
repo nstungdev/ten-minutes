@@ -27,12 +27,21 @@ Format:
 - Delete a phrase from its details, after confirming. This cannot be undone.
 - Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #2, #5, #11, #12, #27, #28, #29, #31
 
+## Vocabulary
+- Switch between Phrases and Vocabulary below the app name. The app opens on Phrases. Vocabulary is a separate list, and its words are studied apart from the phrases.
+- Add a word with its meaning, with the same rules as a phrase. Words are cards, newest first, all on one page. Press a card for the full text.
+- When adding a word, optionally give its pronunciation, part of speech and an example sentence. The word's details show the ones that were given.
+- Edit a word and its details from the details dialog, with the same rules as when adding. It keeps its place in the list.
+- Delete a word from its details, after confirming. This cannot be undone.
+- Code: `src/ten-minutes/src/phrases/`, `App.tsx` · Issues: #46, #47, #52, #53
+
 ## Study
-- Study the phrases due today, one card at a time, at most 20 in a session. Change this number, from 1 to 100, with the gear button on the phrase list. Overdue phrases come first and new ones last. New phrases are due at once. Press the card to see the meaning, then mark it.
+- Study the phrases due today, one card at a time, at most 20 in a session. Change this number, from 1 to 100, with the gear button. Overdue phrases come first and new ones last. New phrases are due at once. Press the card to see the meaning, then mark it.
 - A remembered phrase is next due after 1, 3, 7, 14, then 30 days. A forgotten one comes back in the same session and starts again at 1 day.
 - After a session, start another if more phrases are due, or see the next due date.
-- Each mark is saved at once. Editing a phrase keeps its progress.
-- Code: `src/ten-minutes/src/study/`, `src/ten-minutes/src/settings/`, `App.tsx` · Issues: #4, #36, #42
+- Each mark is saved at once. Editing a phrase or word keeps its progress.
+- Study vocabulary in the same way with the Study button on that list. A session has only words or only phrases, and both use the same number of cards. Pressing a word's card also shows its details.
+- Code: `src/ten-minutes/src/study/`, `src/ten-minutes/src/settings/`, `App.tsx` · Issues: #4, #36, #42, #48
 
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.

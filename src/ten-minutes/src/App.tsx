@@ -1,10 +1,11 @@
-import { Button, Container, Group, MantineProvider, Title } from '@mantine/core'
+import { Button, Container, Group, MantineProvider, SegmentedControl, Title } from '@mantine/core'
 import { useState } from 'react'
 import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
-import { loadPhrases, updatePhrases } from './phrases/phraseStorage.ts'
+import { loadPhrases, updatePhrases, type Phrase, type WordDetails } from './phrases/phraseStorage.ts'
+import WordList from './phrases/WordList.tsx'
 import Settings from './settings/Settings.tsx'
 import { loadSessionSize, saveSessionSize } from './settings/settingsStorage.ts'
 import { markPhrase } from './study/schedule.ts'
@@ -12,11 +13,14 @@ import StudySession from './study/StudySession.tsx'
 import { cssVariablesResolver, theme } from './theme.ts'
 
 function App() {
+  const [list, setList] = useState('Phrases')
   const [phrases, setPhrases] = useState(loadPhrases)
+  const [words, setWords] = useState(() => loadPhrases('word'))
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [studying, setStudying] = useState(false)
   const [sessionSize, setSessionSize] = useState(loadSessionSize)
+  const kind = list === 'Vocabulary' ? 'word' : 'phrase'
 
   function changeSearch(newSearch: string) {
     setSearch(newSearch)
@@ -30,6 +34,13 @@ function App() {
     setPhrases(newPhrases)
     // The new phrase may not match the search.
     changeSearch('')
+    return true
+  }
+
+  function addWord(text: string, meaning: string, details: WordDetails) {
+    const newWords = updatePhrases((stored) => [{ id: crypto.randomUUID(), text, meaning, ...details }, ...stored], 'word')
+    if (!newWords) return false
+    setWords(newWords)
     return true
   }
 
@@ -53,29 +64,29 @@ function App() {
     return added
   }
 
-  function editPhrase(id: string, text: string, meaning: string) {
-    const newPhrases = updatePhrases((stored) =>
-      stored.map((phrase) => (phrase.id === id ? { ...phrase, text, meaning } : phrase)),
-    )
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
+  // Changes the list that is open.
+  function changeList(change: (stored: Phrase[]) => Phrase[]) {
+    const changed = updatePhrases(change, kind)
+    if (!changed) return false
+    if (kind === 'word') setWords(changed)
+    else setPhrases(changed)
     return true
+  }
+
+  function changeOne(id: string, change: (phrase: Phrase) => Phrase) {
+    return changeList((stored) => stored.map((phrase) => (phrase.id === id ? change(phrase) : phrase)))
+  }
+
+  function editPhrase(id: string, text: string, meaning: string, details: WordDetails) {
+    return changeOne(id, (phrase) => ({ ...phrase, text, meaning, ...details }))
   }
 
   function deletePhrase(id: string) {
-    const newPhrases = updatePhrases((stored) => stored.filter((phrase) => phrase.id !== id))
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
-    return true
+    return changeList((stored) => stored.filter((phrase) => phrase.id !== id))
   }
 
-  function savePhraseMark(id: string, remembered: boolean) {
-    const newPhrases = updatePhrases((stored) =>
-      stored.map((phrase) => (phrase.id === id ? markPhrase(phrase, remembered) : phrase)),
-    )
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
-    return true
+  function saveMark(id: string, remembered: boolean) {
+    return changeOne(id, (phrase) => markPhrase(phrase, remembered))
   }
 
   function changeSessionSize(size: number) {
@@ -88,8 +99,32 @@ function App() {
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" pos="relative" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
+        {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}
+        <SegmentedControl
+          aria-label="List"
+          data={['Phrases', 'Vocabulary']}
+          value={list}
+          onChange={setList}
+          size="md" fullWidth mb="md"
+          style={{ visibility: studying ? 'hidden' : undefined }}
+        />
         {studying ? (
-          <StudySession phrases={phrases} sessionSize={sessionSize} onMark={savePhraseMark} onClose={() => setStudying(false)} />
+          <StudySession
+            kind={kind}
+            phrases={kind === 'word' ? words : phrases}
+            sessionSize={sessionSize}
+            onMark={saveMark}
+            onClose={() => setStudying(false)}
+          />
+        ) : kind === 'word' ? (
+          <>
+            <Settings sessionSize={sessionSize} onSave={changeSessionSize} />
+            <Button size="md" fullWidth mb="xs" onClick={() => setStudying(true)}>Study</Button>
+            <Group mb="lg">
+              <AddPhrase kind="word" onAdd={addWord} />
+            </Group>
+            <WordList words={words} onEdit={editPhrase} onDelete={deletePhrase} />
+          </>
         ) : (
           <>
             <Settings sessionSize={sessionSize} onSave={changeSessionSize} />
