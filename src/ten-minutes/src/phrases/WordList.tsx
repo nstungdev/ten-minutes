@@ -1,12 +1,13 @@
 import { SimpleGrid, Text } from '@mantine/core'
 import PhraseCard from './PhraseCard.tsx'
-import type { Phrase } from './phraseStorage.ts'
+import type { Phrase, WordDetails } from './phraseStorage.ts'
 
 type Props = {
   words: Phrase[]
+  onEdit: (id: string, text: string, meaning: string, details: WordDetails) => boolean
 }
 
-function WordList({ words }: Readonly<Props>) {
+function WordList({ words, onEdit }: Readonly<Props>) {
   if (words.length === 0) {
     return <Text c="dimmed" ta="center">No words yet.</Text>
   }
@@ -16,7 +17,7 @@ function WordList({ words }: Readonly<Props>) {
     <SimpleGrid component="ul" role="list" cols={2} spacing="sm" m={0} p={0} style={{ listStyle: 'none' }}>
       {words.map((word) => (
         <li key={word.id}>
-          <PhraseCard kind="word" phrase={word} />
+          <PhraseCard kind="word" phrase={word} onEdit={onEdit} />
         </li>
       ))}
     </SimpleGrid>

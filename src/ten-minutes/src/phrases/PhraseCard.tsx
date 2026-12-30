@@ -2,12 +2,12 @@ import { Group, Modal, Paper, Stack, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import DeletePhrase from './DeletePhrase.tsx'
 import EditPhrase from './EditPhrase.tsx'
-import type { Kind, Phrase } from './phraseStorage.ts'
+import type { Kind, Phrase, WordDetails } from './phraseStorage.ts'
 
 type Props = {
   kind?: Kind
   phrase: Phrase
-  onEdit?: (id: string, text: string, meaning: string) => boolean
+  onEdit: (id: string, text: string, meaning: string, details: WordDetails) => boolean
   onDelete?: (id: string) => boolean
 }
 
@@ -51,12 +51,10 @@ function PhraseCard({ kind, phrase, onEdit, onDelete }: Readonly<Props>) {
           {phrase.partOfSpeech && <Text c="dimmed">{phrase.partOfSpeech}</Text>}
           <Text>{phrase.meaning}</Text>
           {phrase.example && <Text fs="italic">{phrase.example}</Text>}
-          {onEdit && onDelete && (
-            <Group grow>
-              <EditPhrase phrase={phrase} onEdit={onEdit} />
-              <DeletePhrase phrase={phrase} onDelete={onDelete} />
-            </Group>
-          )}
+          <Group grow>
+            <EditPhrase kind={kind} phrase={phrase} onEdit={onEdit} />
+            {onDelete && <DeletePhrase phrase={phrase} onDelete={onDelete} />}
+          </Group>
         </Stack>
       </Modal>
     </Modal.Stack>

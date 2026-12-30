@@ -4,7 +4,7 @@ import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
-import { loadPhrases, updatePhrases, type WordDetails } from './phrases/phraseStorage.ts'
+import { loadPhrases, updatePhrases, type Phrase, type WordDetails } from './phrases/phraseStorage.ts'
 import WordList from './phrases/WordList.tsx'
 import Settings from './settings/Settings.tsx'
 import { loadSessionSize, saveSessionSize } from './settings/settingsStorage.ts'
@@ -64,13 +64,17 @@ function App() {
     return added
   }
 
-  function editPhrase(id: string, text: string, meaning: string) {
-    const newPhrases = updatePhrases((stored) =>
-      stored.map((phrase) => (phrase.id === id ? { ...phrase, text, meaning } : phrase)),
-    )
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
+  // Changes one phrase or word in the list that is open.
+  function changeOne(id: string, change: (phrase: Phrase) => Phrase) {
+    const changed = updatePhrases((stored) => stored.map((phrase) => (phrase.id === id ? change(phrase) : phrase)), kind)
+    if (!changed) return false
+    if (kind === 'word') setWords(changed)
+    else setPhrases(changed)
     return true
+  }
+
+  function editPhrase(id: string, text: string, meaning: string, details: WordDetails) {
+    return changeOne(id, (phrase) => ({ ...phrase, text, meaning, ...details }))
   }
 
   function deletePhrase(id: string) {
@@ -80,16 +84,8 @@ function App() {
     return true
   }
 
-  // Saves to the list that is being studied.
   function saveMark(id: string, remembered: boolean) {
-    const marked = updatePhrases((stored) =>
-      stored.map((phrase) => (phrase.id === id ? markPhrase(phrase, remembered) : phrase)),
-      kind,
-    )
-    if (!marked) return false
-    if (kind === 'word') setWords(marked)
-    else setPhrases(marked)
-    return true
+    return changeOne(id, (phrase) => markPhrase(phrase, remembered))
   }
 
   function changeSessionSize(size: number) {
@@ -126,7 +122,7 @@ function App() {
             <Group mb="lg">
               <AddPhrase kind="word" onAdd={addWord} />
             </Group>
-            <WordList words={words} />
+            <WordList words={words} onEdit={editPhrase} />
           </>
         ) : (
           <>
