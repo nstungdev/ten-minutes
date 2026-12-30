@@ -1,11 +1,11 @@
 import { Button } from '@mantine/core'
 import { useState } from 'react'
 import PhraseDialog from './PhraseDialog.tsx'
-import type { Kind } from './phraseStorage.ts'
+import type { Kind, WordDetails } from './phraseStorage.ts'
 
 type Props = {
   kind?: Kind
-  onAdd: (text: string, meaning: string) => boolean
+  onAdd: (text: string, meaning: string, details: WordDetails) => boolean
 }
 
 function AddPhrase({ kind = 'phrase', onAdd }: Readonly<Props>) {

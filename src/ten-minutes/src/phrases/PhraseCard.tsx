@@ -47,7 +47,10 @@ function PhraseCard({ kind, phrase, onEdit, onDelete }: Readonly<Props>) {
       >
         <Stack style={{ overflowWrap: 'anywhere' }}>
           <Text fw={600} size="lg">{phrase.text}</Text>
+          {phrase.pronunciation && <Text>{phrase.pronunciation}</Text>}
+          {phrase.partOfSpeech && <Text c="dimmed">{phrase.partOfSpeech}</Text>}
           <Text>{phrase.meaning}</Text>
+          {phrase.example && <Text fs="italic">{phrase.example}</Text>}
           {onEdit && onDelete && (
             <Group grow>
               <EditPhrase phrase={phrase} onEdit={onEdit} />

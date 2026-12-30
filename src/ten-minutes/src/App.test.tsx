@@ -731,12 +731,18 @@ function openList(name: 'Phrases' | 'Vocabulary') {
   fireEvent.click(screen.getByRole('radio', { name }))
 }
 
-function saveWord(word: string, meaning: string) {
+function saveWord(word: string, meaning: string, details: Record<string, string> = {}) {
   fireEvent.click(screen.getByRole('button', { name: 'Add word' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Add word' }))
-  fireEvent.change(dialog.getByLabelText('Word'), { target: { value: word } })
-  fireEvent.change(dialog.getByLabelText('Meaning'), { target: { value: meaning } })
+  for (const [label, value] of Object.entries({ Word: word, Meaning: meaning, ...details })) {
+    fireEvent.change(dialog.getByLabelText(label), { target: { value } })
+  }
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+}
+
+function openWord(word: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${word}`) }))
+  return screen.getByRole('dialog', { name: 'Word details' })
 }
 
 test('lists saved words, newest first, also after the app is reopened', () => {
@@ -792,6 +798,49 @@ test('shows the full word and meaning when a word is pressed', () => {
   expect(details.getByText('river')).toBeDefined()
   expect(details.getByText('dòng sông')).toBeDefined()
   expect(details.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Close'])
+})
+
+test('shows only the details that were entered, also after the app is reopened', () => {
+  const { unmount } = render(<App />)
+  openList('Vocabulary')
+  saveWord('river', 'dòng sông', {
+    'Pronunciation (optional)': ' /ˈrɪvə/ ',
+    'Part of speech (optional)': 'noun',
+    'Example (optional)': ' We swam in the river. ',
+  })
+  saveWord('swim', 'bơi', { 'Part of speech (optional)': 'verb', 'Example (optional)': '  ' })
+  // The cards in the list stay short.
+  expect(listedPhrases()).toEqual(['swimbơi', 'riverdòng sông'])
+  unmount()
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(openWord('river').textContent).toBe('Word detailsriver/ˈrɪvə/noundòng sôngWe swam in the river.')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(openWord('swim').textContent).toBe('Word detailsswimverbbơi')
+})
+
+test('offers eight parts of speech, and asks for details only for words', () => {
+  render(<App />)
+  expect(openAddDialog().getAllByRole('textbox')).toHaveLength(2)
+  expect(screen.queryByRole('combobox')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  openList('Vocabulary')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Add word' }))
+
+  const options = within(screen.getByLabelText('Part of speech (optional)')).getAllByRole<HTMLOptionElement>('option')
+  expect(options.map((option) => option.value)).toEqual([
+    '', 'noun', 'verb', 'adjective', 'adverb', 'pronoun', 'preposition', 'conjunction', 'interjection',
+  ])
+})
+
+test('opens a word saved without details', () => {
+  localStorage.setItem('ten-minutes.words', JSON.stringify([{ id: '1', text: 'river', meaning: 'dòng sông' }]))
+  render(<App />)
+  openList('Vocabulary')
+
+  expect(openWord('river').textContent).toBe('Word detailsriverdòng sông')
 })
 
 test('hides the switch between lists during a study session', () => {
