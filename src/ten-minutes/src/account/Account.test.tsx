@@ -32,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   server.mockClear()
@@ -83,6 +84,28 @@ test('does not blame the password when the connection fails', async () => {
   server.mockRejectedValueOnce(new TypeError('Failed to fetch'))
   const dialog = await signIn('correct')
   expect((await dialog.findByRole('alert')).textContent).toContain('Check your connection')
+})
+
+test('shows an error when the browser cannot store the session', async () => {
+  await openApp()
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+  const dialog = await signIn('correct')
+  expect((await dialog.findByRole('alert')).textContent).toContain('The browser refused')
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Sign in' }).disabled).toBe(false)
+})
+
+test('cannot be cancelled while signing in, so the result is always shown', async () => {
+  await openApp()
+  let reply!: (response: Response) => void
+  server.mockReturnValueOnce(new Promise((resolve) => { reply = resolve }))
+  const dialog = await signIn('correct')
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(true)
+  fireEvent.keyDown(dialog.getByLabelText('Password'), { key: 'Escape' })
+  expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeTruthy()
+
+  reply(Response.json({}, { status: 500 }))
+  expect((await dialog.findByRole('alert')).textContent).toContain('Could not sign in')
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(false)
 })
 
 test('signs out on this device only, also after the app is reopened', async () => {

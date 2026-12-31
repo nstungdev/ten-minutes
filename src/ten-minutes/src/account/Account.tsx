@@ -6,6 +6,18 @@ type Props = {
   auth: NonNullable<typeof supabase>['auth']
 }
 
+// Returns what went wrong, or an empty text when signed in.
+async function trySignIn(auth: Props['auth'], email: string, password: string) {
+  try {
+    const { error } = await auth.signInWithPassword({ email, password })
+    if (!error) return ''
+    if (error.code === 'invalid_credentials') return 'Wrong email or password.'
+    return 'Could not sign in. Check your connection, or try again later.'
+  } catch {
+    return 'Could not sign in. The browser refused to store the session.'
+  }
+}
+
 function AccountDialog({ auth }: Readonly<Props>) {
   // Undefined until the stored session is read, and null when signed out.
   const [user, setUser] = useState<string | null>()
@@ -32,20 +44,21 @@ function AccountDialog({ auth }: Readonly<Props>) {
     setOpened(true)
   }
 
+  function close() {
+    // Closing would not stop the request, so wait for its result.
+    if (!signingIn) setOpened(false)
+  }
+
   async function signIn(event: SubmitEvent) {
     event.preventDefault()
     setError('')
     setSigningIn(true)
-    const { error: failure } = await auth.signInWithPassword({ email, password })
+    const failure = await trySignIn(auth, email, password)
     setSigningIn(false)
-    if (!failure) {
-      setPassword('')
-      setOpened(false)
-    } else if (failure.code === 'invalid_credentials') {
-      setError('Wrong email or password.')
-    } else {
-      setError('Could not sign in. Check your connection, or try again later.')
-    }
+    setError(failure)
+    if (failure) return
+    setPassword('')
+    setOpened(false)
   }
 
   function signOut() {
@@ -59,12 +72,12 @@ function AccountDialog({ auth }: Readonly<Props>) {
       <Button variant="subtle" color="gray" c="dimmed" h={44} px={8} pos="absolute" top={0} left={8} onClick={open}>
         {buttonText}
       </Button>
-      <Modal opened={opened} onClose={() => setOpened(false)} title={title} withCloseButton={false} closeOnClickOutside={false}>
+      <Modal opened={opened} onClose={close} title={title} withCloseButton={false} closeOnClickOutside={false}>
         {title === 'Account' ? (
           <Stack>
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
             <Group grow>
-              <Button variant="default" size="lg" onClick={() => setOpened(false)}>Close</Button>
+              <Button variant="default" size="lg" onClick={close}>Close</Button>
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
             </Group>
           </Stack>
@@ -91,7 +104,7 @@ function AccountDialog({ auth }: Readonly<Props>) {
                 errorProps={{ role: 'alert' }}
               />
               <Group grow>
-                <Button variant="default" size="lg" onClick={() => setOpened(false)}>Cancel</Button>
+                <Button variant="default" size="lg" disabled={signingIn} onClick={close}>Cancel</Button>
                 <Button type="submit" size="lg" loading={signingIn}>Sign in</Button>
               </Group>
             </Stack>
