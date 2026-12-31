@@ -86,7 +86,7 @@ function App() {
 
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
-      <Container component="main" pos="relative" size={512} px="md" pb={saving === 'fine' ? 'lg' : 120}>
+      <Container component="main" pos="relative" size={512} px="md" pb={saving === 'fine' ? 'lg' : 90}>
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
         {!studying && <Account user={user} />}
@@ -144,12 +144,12 @@ function App() {
           </>
         )}
       </Container>
-      {/* At the bottom, so that it never moves a button that is about to be pressed. Dialogs cover it. */}
+      {/* At the bottom, and small, so that it neither moves nor covers the study buttons. Dialogs cover it. */}
       {saving !== 'fine' && (
-        <Affix position={{ bottom: 16, left: 16, right: 16 }} zIndex={100}>
-          <Paper role="alert" withBorder shadow="md" p="sm" maw={480} mx="auto">
+        <Affix position={{ bottom: 8, left: 16, right: 16 }} zIndex={100}>
+          <Paper role="alert" withBorder shadow="md" px="sm" py="xs" maw={480} mx="auto">
             <Group justify="space-between" wrap="nowrap">
-              <Text c="var(--mantine-color-error)">Not saved to your account. Keep the app open.</Text>
+              <Text size="sm" c="var(--mantine-color-error)">Not saved. Keep the app open.</Text>
               <Button variant="default" size="md" flex="none" loading={saving === 'retrying'} onClick={saveAgain}>Try again</Button>
             </Group>
           </Paper>
