@@ -6,6 +6,8 @@ type Props = {
   auth: NonNullable<typeof supabase>['auth']
   // The email, null when signed out, or undefined while not known yet.
   user: string | null | undefined
+  // Whether some changes have not reached the account yet.
+  unsaved: boolean
 }
 
 // Returns what went wrong, or an empty text when signed in.
@@ -20,7 +22,7 @@ async function trySignIn(auth: Props['auth'], email: string, password: string) {
   }
 }
 
-function AccountDialog({ auth, user }: Readonly<Props>) {
+function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   // Set when the dialog opens, so that its content does not change while it closes.
   const [title, setTitle] = useState('')
@@ -71,6 +73,7 @@ function AccountDialog({ auth, user }: Readonly<Props>) {
         {title === 'Account' ? (
           <Stack>
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
+            {unsaved && <Text c="var(--mantine-color-error)">Some changes are not saved yet. Signing out would lose them.</Text>}
             <Group grow>
               <Button variant="default" size="lg" onClick={close}>Close</Button>
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
@@ -110,8 +113,8 @@ function AccountDialog({ auth, user }: Readonly<Props>) {
   )
 }
 
-function Account({ user }: Readonly<Pick<Props, 'user'>>) {
-  return supabase && <AccountDialog auth={supabase.auth} user={user} />
+function Account(props: Readonly<Omit<Props, 'auth'>>) {
+  return supabase && <AccountDialog auth={supabase.auth} {...props} />
 }
 
 export default Account

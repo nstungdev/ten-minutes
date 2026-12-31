@@ -24,6 +24,7 @@ function App() {
   const [studying, setStudying] = useState(false)
   const [sessionSize, setSessionSize] = useState(loadSessionSize)
   const kind = list === 'Vocabulary' ? 'word' : 'phrase'
+  const notSaved = saving === 'failed' || saving === 'retrying'
 
   function changeSearch(newSearch: string) {
     setSearch(newSearch)
@@ -86,10 +87,10 @@ function App() {
 
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
-      <Container component="main" pos="relative" size={512} px="md" pb={saving === 'fine' ? 'lg' : 90}>
+      <Container component="main" pos="relative" size={512} px="md" pb={notSaved ? 90 : 'lg'}>
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
-        {!studying && <Account user={user} />}
+        {!studying && <Account user={user} unsaved={saving !== 'saved'} />}
         {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}
         <SegmentedControl
           aria-label="List"
@@ -145,7 +146,7 @@ function App() {
         )}
       </Container>
       {/* At the bottom, and small, so that it neither moves nor covers the study buttons. Dialogs cover it. */}
-      {saving !== 'fine' && (
+      {notSaved && (
         <Affix position={{ bottom: 8, left: 16, right: 16 }} zIndex={100}>
           <Paper role="alert" withBorder shadow="md" px="sm" py="xs" maw={480} mx="auto">
             <Group justify="space-between" wrap="nowrap">

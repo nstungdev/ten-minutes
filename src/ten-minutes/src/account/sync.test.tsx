@@ -21,6 +21,7 @@ let rows: Row[] = []
 
 function reply(url: URL, request: RequestInit) {
   if (url.pathname !== '/rest/v1/entries') return new Response(null, { status: 204 })
+  if (new Headers(request.headers).get('Authorization') !== 'Bearer a.b.c') return new Response(null, { status: 401 })
   const id = url.searchParams.get('id')?.replace('eq.', '')
   const body = request.body ? JSON.parse(String(request.body)) : null
   if (request.method === 'POST') {
@@ -185,6 +186,51 @@ test('shows an error instead of lists that cannot be loaded', async () => {
   expect(await listed()).toEqual(['break the ice-'])
 })
 
+test('shows changes from another device when going back to the app, and keeps its own', async () => {
+  rows = [{ id: '1', position: 1, kind: 'phrase', text: 'old', meaning: '-' }]
+  await openDevice()
+  expect(await listed()).toEqual(['old-'])
+  rows[0].text = 'new'
+  fireEvent(document, new Event('visibilitychange'))
+  await screen.findByText('new')
+
+  // A phrase added while the lists are loading again is not in the reply.
+  let answer!: (response: Response) => void
+  server.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+  fireEvent(document, new Event('visibilitychange'))
+  await waitFor(() => expect(server).toHaveBeenCalledTimes(3))
+  await add('phrase', { Phrase: 'added', Meaning: '-' })
+  await waitFor(() => expect(rows).toHaveLength(2))
+  await act(async () => answer(Response.json([rows[0]])))
+  expect(await listed()).toEqual(['added-', 'new-'])
+})
+
+test('warns before signing out while a change is not saved yet', async () => {
+  await openDevice()
+  await screen.findByText('No phrases yet.')
+  let answer!: (response: Response) => void
+  server.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+  await add('phrase', { Phrase: 'one', Meaning: '1' })
+  press('Account')
+  expect(screen.getByText(/not saved yet/)).toBeTruthy()
+
+  answer(new Response(null, { status: 201 }))
+  await waitFor(() => expect(screen.queryByText(/not saved yet/)).toBeNull())
+})
+
+test('says that a change is not saved when the server never answers', async () => {
+  await openDevice()
+  await screen.findByText('No phrases yet.')
+  vi.useFakeTimers()
+  server.mockImplementationOnce((_url, request) => new Promise((_resolve, reject) => {
+    request.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+  }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add phrase' }))
+  fill('Add phrase', { Phrase: 'one', Meaning: '1' })
+  await act(() => vi.advanceTimersByTimeAsync(20_000))
+  expect(screen.getByRole('alert').textContent).toContain('Not saved')
+})
+
 test('loads more entries than Supabase returns at once', async () => {
   rows = Array.from({ length: 2500 }, (_, i) => ({ id: `${i}`, position: i + 1, kind: 'phrase', text: `phrase ${i + 1}`, meaning: '-' }))
   await openDevice()
@@ -199,7 +245,9 @@ test('keeps the phrases in this browser apart from the account', async () => {
   await screen.findByRole('listitem')
   cleanup()
   const phrases = JSON.stringify([{ id: '2', text: 'in this browser', meaning: '-' }])
+  const words = JSON.stringify([{ id: '3', text: 'word', meaning: '-' }])
   localStorage.setItem('ten-minutes.phrases', phrases)
+  localStorage.setItem('ten-minutes.words', words)
   await openApp()
   expect(await listed()).toEqual(['in my account-'])
   await add('phrase', { Phrase: 'new', Meaning: '-' })
@@ -211,7 +259,7 @@ test('keeps the phrases in this browser apart from the account', async () => {
   await screen.findByRole('button', { name: 'Sign in' })
   expect(await listed()).toEqual(['in this browser-'])
   expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
-  expect(localStorage.getItem('ten-minutes.words')).toBeNull()
+  expect(localStorage.getItem('ten-minutes.words')).toBe(words)
 })
 
 test('does not fall back to this browser when the session cannot be renewed', async () => {

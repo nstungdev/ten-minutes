@@ -11,7 +11,7 @@ export function useLists(user: string | null | undefined) {
   const [accountLists, setAccountLists] = useState<Lists | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadCount, setLoadCount] = useState(0)
-  const [saving, setSaving] = useState<'fine' | 'failed' | 'retrying'>('fine')
+  const [saving, setSaving] = useState<'saved' | 'sending' | 'failed' | 'retrying'>('saved')
   const session = useRef<Session>(null)
 
   useEffect(() => {
@@ -25,12 +25,27 @@ export function useLists(user: string | null | undefined) {
       },
       () => { if (active) setLoadFailed(true) },
     )
+
+    // An iPhone often keeps the app in memory, so going back to it does not load it again.
+    async function refresh() {
+      const current = session.current
+      if (document.hidden || !current || current.unsent.length > 0) return
+      const before = current.lists
+      const lists = await loadEntries().catch(() => null)
+      // A change made in the meantime may be missing from the reply.
+      if (!lists || session.current !== current || current.lists !== before) return
+      current.lists = lists
+      setAccountLists(lists)
+    }
+    document.addEventListener('visibilitychange', refresh)
+
     return () => {
       active = false
+      document.removeEventListener('visibilitychange', refresh)
       session.current = null
       setAccountLists(null)
       setLoadFailed(false)
-      setSaving('fine')
+      setSaving('saved')
     }
   }, [user, loadCount])
 
@@ -49,7 +64,7 @@ export function useLists(user: string | null | undefined) {
       }
     }
     current.sending = false
-    if (session.current === current) setSaving(failed ? 'failed' : 'fine')
+    if (session.current === current) setSaving(failed ? 'failed' : 'saved')
   }
 
   // Returns false when the browser refuses to store the change. In an account, the change shows before it is sent.
@@ -62,6 +77,8 @@ export function useLists(user: string | null | undefined) {
       current.lists = { ...current.lists, [kind]: after }
       setAccountLists(current.lists)
       current.unsent.push({ kind, before, after })
+      // An error stays visible until everything is sent.
+      setSaving((state) => (state === 'saved' ? 'sending' : state))
       void send(current)
       return true
     }
