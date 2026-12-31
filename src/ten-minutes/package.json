@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^10.0.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/dom": "^10.4.2",
