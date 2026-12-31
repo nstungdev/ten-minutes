@@ -56,7 +56,7 @@ function AccountDialog({ auth }: Readonly<Props>) {
 
   return (
     <>
-      <Button variant="subtle" color="gray" c="dimmed" h={44} px="xs" pos="absolute" top={0} left={8} onClick={open}>
+      <Button variant="subtle" color="gray" c="dimmed" h={44} px={8} pos="absolute" top={0} left={8} onClick={open}>
         {buttonText}
       </Button>
       <Modal opened={opened} onClose={() => setOpened(false)} title={title} withCloseButton={false} closeOnClickOutside={false}>
@@ -65,7 +65,7 @@ function AccountDialog({ auth }: Readonly<Props>) {
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
             <Group grow>
               <Button variant="default" size="lg" onClick={() => setOpened(false)}>Close</Button>
-              <Button size="lg" onClick={signOut}>Sign out</Button>
+              <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
             </Group>
           </Stack>
         ) : (
