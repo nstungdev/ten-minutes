@@ -1,5 +1,6 @@
 import { Button, Container, Group, MantineProvider, SegmentedControl, Title } from '@mantine/core'
 import { useState } from 'react'
+import Account from './account/Account.tsx'
 import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
@@ -99,6 +100,7 @@ function App() {
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Container component="main" pos="relative" size={512} px="md" pb="lg">
         <Title ta="center" my="lg">ten-minutes</Title>
+        {!studying && <Account />}
         {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}
         <SegmentedControl
           aria-label="List"
