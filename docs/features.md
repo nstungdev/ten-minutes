@@ -43,6 +43,13 @@ Format:
 - Study vocabulary in the same way with the Study button on that list. A session has only words or only phrases, and both use the same number of cards. Pressing a word's card also shows its details.
 - Code: `src/ten-minutes/src/study/`, `src/ten-minutes/src/settings/`, `App.tsx` · Issues: #4, #36, #42, #48
 
+## Account
+- Sign in with an email and password from the button at the top left, and stay signed in after reopening the app. There is no sign-up page or password reset.
+- The button then reads Account. It shows the email and signs out on this device only.
+- Phrases and words still stay in this browser only, signed in or not.
+- The button is shown only when the app is connected to a Supabase project. See decision [0003](decisions/0003-use-supabase.md).
+- Code: `src/ten-minutes/src/account/` · Issues: #57
+
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.
 - The Home Screen app and Safari keep separate phrases.
