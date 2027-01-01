@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 // Dialogs open and close without animation.
 vi.mock('../theme.ts', async (load) => {
@@ -16,6 +16,7 @@ const EMAIL = 'me@example.com'
 // Answers like Supabase Auth, so the real client is tested without a network.
 const server = vi.fn(async (url: string, request: RequestInit) => {
   if (url.includes('/logout')) return new Response(null, { status: 204 })
+  if (url.includes('/entries')) return Response.json([])
   const { email, password } = JSON.parse(String(request.body))
   if (email !== EMAIL || password !== 'correct') {
     return Response.json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, { status: 400 })
@@ -23,6 +24,9 @@ const server = vi.fn(async (url: string, request: RequestInit) => {
   const user = { id: 'user-1', email, aud: 'authenticated' }
   return Response.json({ access_token: 'a.b.c', refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600, user })
 })
+
+// Loading the app takes seconds on a busy computer, which would count for the first test.
+beforeAll(() => import('../App.tsx'), 30_000)
 
 beforeEach(() => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://project.example.com')

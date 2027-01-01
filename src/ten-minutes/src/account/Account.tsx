@@ -1,9 +1,13 @@
 import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
-import { useEffect, useState, type SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { supabase } from './supabase.ts'
 
 type Props = {
   auth: NonNullable<typeof supabase>['auth']
+  // The email, null when signed out, or undefined while not known yet.
+  user: string | null | undefined
+  // Whether some changes have not reached the account yet.
+  unsaved: boolean
 }
 
 // Returns what went wrong, or an empty text when signed in.
@@ -18,9 +22,7 @@ async function trySignIn(auth: Props['auth'], email: string, password: string) {
   }
 }
 
-function AccountDialog({ auth }: Readonly<Props>) {
-  // Undefined until the stored session is read, and null when signed out.
-  const [user, setUser] = useState<string | null>()
+function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   // Set when the dialog opens, so that its content does not change while it closes.
   const [title, setTitle] = useState('')
@@ -28,11 +30,6 @@ function AccountDialog({ auth }: Readonly<Props>) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [signingIn, setSigningIn] = useState(false)
-
-  useEffect(() => {
-    const { data } = auth.onAuthStateChange((_event, session) => setUser(session ? session.user.email ?? '' : null))
-    return () => data.subscription.unsubscribe()
-  }, [auth])
 
   if (user === undefined) return null
   const buttonText = user === null ? 'Sign in' : 'Account'
@@ -76,6 +73,7 @@ function AccountDialog({ auth }: Readonly<Props>) {
         {title === 'Account' ? (
           <Stack>
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
+            {unsaved && <Text c="var(--mantine-color-error)">Some changes are not saved yet. Signing out would lose them.</Text>}
             <Group grow>
               <Button variant="default" size="lg" onClick={close}>Close</Button>
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
@@ -115,8 +113,8 @@ function AccountDialog({ auth }: Readonly<Props>) {
   )
 }
 
-function Account() {
-  return supabase && <AccountDialog auth={supabase.auth} />
+function Account(props: Readonly<Omit<Props, 'auth'>>) {
+  return supabase && <AccountDialog auth={supabase.auth} {...props} />
 }
 
 export default Account

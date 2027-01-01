@@ -1,11 +1,13 @@
-import { Button, Container, Group, MantineProvider, SegmentedControl, Title } from '@mantine/core'
+import { Affix, Alert, Button, Container, Group, Loader, MantineProvider, Paper, SegmentedControl, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import Account from './account/Account.tsx'
+import { useLists } from './account/useLists.ts'
+import { useUser } from './account/useUser.ts'
 import AddPhrase from './phrases/AddPhrase.tsx'
 import ImportPhrases from './phrases/ImportPhrases.tsx'
 import type { CsvRow } from './phrases/parsePhraseCsv.ts'
 import PhraseList from './phrases/PhraseList.tsx'
-import { loadPhrases, updatePhrases, type Phrase, type WordDetails } from './phrases/phraseStorage.ts'
+import type { Phrase, WordDetails } from './phrases/phraseStorage.ts'
 import WordList from './phrases/WordList.tsx'
 import Settings from './settings/Settings.tsx'
 import { loadSessionSize, saveSessionSize } from './settings/settingsStorage.ts'
@@ -15,13 +17,14 @@ import { cssVariablesResolver, theme } from './theme.ts'
 
 function App() {
   const [list, setList] = useState('Phrases')
-  const [phrases, setPhrases] = useState(loadPhrases)
-  const [words, setWords] = useState(() => loadPhrases('word'))
+  const user = useUser()
+  const { lists, loadFailed, loadAgain, saving, saveAgain, updateList } = useLists(user)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [studying, setStudying] = useState(false)
   const [sessionSize, setSessionSize] = useState(loadSessionSize)
   const kind = list === 'Vocabulary' ? 'word' : 'phrase'
+  const notSaved = saving === 'failed' || saving === 'retrying'
 
   function changeSearch(newSearch: string) {
     setSearch(newSearch)
@@ -30,24 +33,19 @@ function App() {
 
   function addPhrase(text: string, meaning: string) {
     const newPhrase = { id: crypto.randomUUID(), text, meaning }
-    const newPhrases = updatePhrases((stored) => [newPhrase, ...stored])
-    if (!newPhrases) return false
-    setPhrases(newPhrases)
+    if (!updateList((stored) => [newPhrase, ...stored], 'phrase')) return false
     // The new phrase may not match the search.
     changeSearch('')
     return true
   }
 
   function addWord(text: string, meaning: string, details: WordDetails) {
-    const newWords = updatePhrases((stored) => [{ id: crypto.randomUUID(), text, meaning, ...details }, ...stored], 'word')
-    if (!newWords) return false
-    setWords(newWords)
-    return true
+    return updateList((stored) => [{ id: crypto.randomUUID(), text, meaning, ...details }, ...stored], 'word')
   }
 
   function importPhrases(rows: CsvRow[]) {
     let added = 0
-    const newPhrases = updatePhrases((stored) => {
+    const saved = updateList((stored) => {
       const known = new Set(stored.map((phrase) => phrase.text.toLowerCase()))
       const imported = rows
         .filter(({ text }) => {
@@ -58,24 +56,15 @@ function App() {
         .map((row) => ({ id: crypto.randomUUID(), ...row }))
       added = imported.length
       return [...imported, ...stored]
-    })
-    if (!newPhrases) return null
-    setPhrases(newPhrases)
+    }, 'phrase')
+    if (!saved) return null
     changeSearch('')
     return added
   }
 
-  // Changes the list that is open.
-  function changeList(change: (stored: Phrase[]) => Phrase[]) {
-    const changed = updatePhrases(change, kind)
-    if (!changed) return false
-    if (kind === 'word') setWords(changed)
-    else setPhrases(changed)
-    return true
-  }
-
+  // Changes an entry of the list that is open.
   function changeOne(id: string, change: (phrase: Phrase) => Phrase) {
-    return changeList((stored) => stored.map((phrase) => (phrase.id === id ? change(phrase) : phrase)))
+    return updateList((stored) => stored.map((phrase) => (phrase.id === id ? change(phrase) : phrase)), kind)
   }
 
   function editPhrase(id: string, text: string, meaning: string, details: WordDetails) {
@@ -83,7 +72,7 @@ function App() {
   }
 
   function deletePhrase(id: string) {
-    return changeList((stored) => stored.filter((phrase) => phrase.id !== id))
+    return updateList((stored) => stored.filter((phrase) => phrase.id !== id), kind)
   }
 
   function saveMark(id: string, remembered: boolean) {
@@ -98,10 +87,10 @@ function App() {
 
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
-      <Container component="main" pos="relative" size={512} px="md" pb="lg">
+      <Container component="main" pos="relative" size={512} px="md" pb={notSaved ? 90 : 'lg'}>
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
-        {!studying && <Account />}
+        {!studying && <Account user={user} unsaved={saving !== 'saved'} />}
         {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}
         <SegmentedControl
           aria-label="List"
@@ -111,10 +100,17 @@ function App() {
           size="md" fullWidth mb="md"
           style={{ visibility: studying ? 'hidden' : undefined }}
         />
-        {studying ? (
+        {loadFailed ? (
+          <Alert color="red" role="alert">
+            <Text mb="sm">Could not load your phrases and words. Check your connection.</Text>
+            <Button variant="default" size="md" onClick={loadAgain}>Try again</Button>
+          </Alert>
+        ) : !lists ? (
+          <Loader display="block" mx="auto" mt="xl" aria-label="Loading" />
+        ) : studying ? (
           <StudySession
             kind={kind}
-            phrases={kind === 'word' ? words : phrases}
+            phrases={lists[kind]}
             sessionSize={sessionSize}
             onMark={saveMark}
             onClose={() => setStudying(false)}
@@ -126,7 +122,7 @@ function App() {
             <Group mb="lg">
               <AddPhrase kind="word" onAdd={addWord} />
             </Group>
-            <WordList words={words} onEdit={editPhrase} onDelete={deletePhrase} />
+            <WordList words={lists.word} onEdit={editPhrase} onDelete={deletePhrase} />
           </>
         ) : (
           <>
@@ -138,7 +134,7 @@ function App() {
               <ImportPhrases onImport={importPhrases} />
             </Group>
             <PhraseList
-              phrases={phrases}
+              phrases={lists.phrase}
               search={search}
               onSearchChange={changeSearch}
               page={page}
@@ -149,6 +145,17 @@ function App() {
           </>
         )}
       </Container>
+      {/* At the bottom, and small, so that it neither moves nor covers the study buttons. Dialogs cover it. */}
+      {notSaved && (
+        <Affix position={{ bottom: 8, left: 16, right: 16 }} zIndex={100}>
+          <Paper role="alert" withBorder shadow="md" px="sm" py="xs" maw={480} mx="auto">
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" c="var(--mantine-color-error)">Not saved. Keep the app open.</Text>
+              <Button variant="default" size="md" flex="none" loading={saving === 'retrying'} onClick={saveAgain}>Try again</Button>
+            </Group>
+          </Paper>
+        </Affix>
+      )}
     </MantineProvider>
   )
 }
