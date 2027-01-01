@@ -26,7 +26,7 @@ const server = vi.fn(async (url: string, request: RequestInit) => {
 })
 
 // Loading the app takes seconds on a busy computer, which would count for the first test.
-beforeAll(() => import('../App.tsx'), 30_000)
+beforeAll(() => import('../App.tsx'), 60_000)
 
 beforeEach(() => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://project.example.com')

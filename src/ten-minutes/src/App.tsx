@@ -25,7 +25,6 @@ function App() {
   const [studying, setStudying] = useState(false)
   const [sessionSize, setSessionSize] = useState(loadSessionSize)
   const kind = list === 'Vocabulary' ? 'word' : 'phrase'
-  const unsaved = saving !== 'saved'
   const notSaved = saving === 'failed' || saving === 'retrying'
 
   function changeSearch(newSearch: string) {
@@ -93,8 +92,8 @@ function App() {
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
         {!studying && (
-          <Account user={user} unsaved={unsaved}>
-            {missing && <CopyToAccount browserLists={browserLists} missing={missing} unsaved={unsaved} onCopy={copyToAccount} />}
+          <Account user={user} saving={saving} onSaveAgain={saveAgain}>
+            {missing && <CopyToAccount browserLists={browserLists} missing={missing} saved={saving === 'saved'} onCopy={copyToAccount} />}
           </Account>
         )}
         {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}

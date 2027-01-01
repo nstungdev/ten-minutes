@@ -1,13 +1,14 @@
 import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
 import { useState, type ReactNode, type SubmitEvent } from 'react'
 import { supabase } from './supabase.ts'
+import type { Saving } from './useLists.ts'
 
 type Props = {
   auth: NonNullable<typeof supabase>['auth']
   // The email, null when signed out, or undefined while not known yet.
   user: string | null | undefined
-  // Whether some changes have not reached the account yet.
-  unsaved: boolean
+  saving: Saving
+  onSaveAgain: () => void
   // Shown below the buttons when signed in.
   children?: ReactNode
 }
@@ -24,7 +25,7 @@ async function trySignIn(auth: Props['auth'], email: string, password: string) {
   }
 }
 
-function AccountDialog({ auth, user, unsaved, children }: Readonly<Props>) {
+function AccountDialog({ auth, user, saving, onSaveAgain, children }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   // Set when the dialog opens, so that its content does not change while it closes.
   const [title, setTitle] = useState('')
@@ -80,7 +81,13 @@ function AccountDialog({ auth, user, unsaved, children }: Readonly<Props>) {
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
             </Group>
             {/* Below the buttons, so that a double tap on the copy button does not press Sign out. */}
-            {unsaved && <Text c="var(--mantine-color-error)">Some changes are not saved yet. Signing out would lose them.</Text>}
+            {saving === 'sending' && <Text c="dimmed">Still saving. Signing out now would lose changes.</Text>}
+            {(saving === 'failed' || saving === 'retrying') && (
+              <>
+                <Text c="var(--mantine-color-error)" role="alert">Some changes are not saved. Signing out would lose them.</Text>
+                <Button variant="default" size="lg" loading={saving === 'retrying'} onClick={onSaveAgain}>Try again</Button>
+              </>
+            )}
             {children}
           </Stack>
         ) : (

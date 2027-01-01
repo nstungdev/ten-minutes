@@ -5,6 +5,13 @@ import { loadEntries, sendChange, type Change, type Lists } from './accountStora
 // The lists of the signed-in user, and the changes that have not reached the account yet, oldest first.
 type Session = { lists: Lists; unsent: Change[]; sending: boolean }
 
+// Whether the changes have reached the account.
+export type Saving = 'saved' | 'sending' | 'failed' | 'retrying'
+
+function loadBrowserLists(): Lists {
+  return { phrase: loadPhrases('phrase'), word: loadPhrases('word') }
+}
+
 // The entries of this browser whose text is not in the account's list, ignoring letter case.
 function findMissing(inBrowser: Phrase[], inAccount: Phrase[]) {
   const known = new Set(inAccount.map((phrase) => phrase.text.toLowerCase()))
@@ -13,11 +20,11 @@ function findMissing(inBrowser: Phrase[], inAccount: Phrase[]) {
 
 // Gives the lists in the account when signed in, and the ones in this browser when signed out.
 export function useLists(user: string | null | undefined) {
-  const [browserLists, setBrowserLists] = useState<Lists>(() => ({ phrase: loadPhrases('phrase'), word: loadPhrases('word') }))
+  const [browserLists, setBrowserLists] = useState(loadBrowserLists)
   const [accountLists, setAccountLists] = useState<Lists | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadCount, setLoadCount] = useState(0)
-  const [saving, setSaving] = useState<'saved' | 'sending' | 'failed' | 'retrying'>('saved')
+  const [saving, setSaving] = useState<Saving>('saved')
   const session = useRef<Session>(null)
 
   useEffect(() => {
@@ -93,13 +100,29 @@ export function useLists(user: string | null | undefined) {
     return changed !== null
   }
 
-  // Gives each copy its own id, because another user may copy from this browser too.
-  function copyToAccount() {
-    for (const kind of ['phrase', 'word'] as const) {
-      updateList((stored) => {
-        const copies = findMissing(browserLists[kind], stored).map((phrase) => ({ ...phrase, id: crypto.randomUUID() }))
-        return [...copies, ...stored]
-      }, kind)
+  // Reads both sides again first, because another device or tab may have changed them. Returns false when that fails.
+  async function copyToAccount() {
+    const current = session.current
+    if (!current) return false
+    const before = current.lists
+    try {
+      const inAccount = await loadEntries()
+      const inBrowser = loadBrowserLists()
+      if (session.current !== current) return false
+      setBrowserLists(inBrowser)
+      // Otherwise, keep a change that was made in the meantime.
+      if (current.lists === before) current.lists = inAccount
+      for (const kind of ['phrase', 'word'] as const) {
+        const missing = findMissing(inBrowser[kind], inAccount[kind])
+        // Each copy gets its own id, because another user may copy from this browser too.
+        updateList((stored) => [
+          ...findMissing(missing, stored).map((phrase) => ({ ...phrase, id: crypto.randomUUID() })),
+          ...stored,
+        ], kind)
+      }
+      return true
+    } catch {
+      return false
     }
   }
 
