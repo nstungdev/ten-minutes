@@ -2,6 +2,8 @@ import { Affix, Alert, Button, Container, Group, Loader, MantineProvider, Paper,
 import { useState } from 'react'
 import Account from './account/Account.tsx'
 import CopyToAccount from './account/CopyToAccount.tsx'
+import SignIn from './account/SignIn.tsx'
+import { supabase } from './account/supabase.ts'
 import { useLists } from './account/useLists.ts'
 import { useUser } from './account/useUser.ts'
 import AddPhrase from './phrases/AddPhrase.tsx'
@@ -91,8 +93,8 @@ function App() {
       <Container component="main" pos="relative" size={512} px="md" pb={notSaved ? 90 : 'lg'}>
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
-        {!studying && (
-          <Account user={user} saving={saving} onSaveAgain={saveAgain} busy={copying === 'reading'}>
+        {supabase && user && !studying && (
+          <Account auth={supabase.auth} user={user} saving={saving} onSaveAgain={saveAgain} busy={copying === 'reading'}>
             {missing && (
               <CopyToAccount
                 browserLists={browserLists}
@@ -105,15 +107,19 @@ function App() {
           </Account>
         )}
         {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}
-        <SegmentedControl
-          aria-label="List"
-          data={['Phrases', 'Vocabulary']}
-          value={list}
-          onChange={setList}
-          size="md" fullWidth mb="md"
-          style={{ visibility: studying ? 'hidden' : undefined }}
-        />
-        {loadFailed ? (
+        {(!supabase || user) && (
+          <SegmentedControl
+            aria-label="List"
+            data={['Phrases', 'Vocabulary']}
+            value={list}
+            onChange={setList}
+            size="md" fullWidth mb="md"
+            style={{ visibility: studying ? 'hidden' : undefined }}
+          />
+        )}
+        {supabase && user === null ? (
+          <SignIn auth={supabase.auth} />
+        ) : loadFailed ? (
           <Alert color="red" role="alert">
             <Text mb="sm">Could not load your phrases and words. Check your connection.</Text>
             <Button variant="default" size="md" onClick={loadAgain}>Try again</Button>

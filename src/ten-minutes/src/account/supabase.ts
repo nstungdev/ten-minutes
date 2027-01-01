@@ -14,3 +14,5 @@ export const supabase = url && publishableKey
       db: { timeout: 20_000 },
     })
   : null
+
+export type Auth = NonNullable<typeof supabase>['auth']
