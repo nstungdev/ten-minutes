@@ -1,13 +1,18 @@
 import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
-import { useState, type SubmitEvent } from 'react'
+import { useState, type ReactNode, type SubmitEvent } from 'react'
 import { supabase } from './supabase.ts'
+import type { Saving } from './useLists.ts'
 
 type Props = {
   auth: NonNullable<typeof supabase>['auth']
   // The email, null when signed out, or undefined while not known yet.
   user: string | null | undefined
-  // Whether some changes have not reached the account yet.
-  unsaved: boolean
+  saving: Saving
+  onSaveAgain: () => void
+  // Whether something in the children must finish before the dialog can be closed.
+  busy: boolean
+  // Shown below the buttons when signed in.
+  children?: ReactNode
 }
 
 // Returns what went wrong, or an empty text when signed in.
@@ -22,7 +27,7 @@ async function trySignIn(auth: Props['auth'], email: string, password: string) {
   }
 }
 
-function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
+function AccountDialog({ auth, user, saving, onSaveAgain, busy, children }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   // Set when the dialog opens, so that its content does not change while it closes.
   const [title, setTitle] = useState('')
@@ -43,7 +48,7 @@ function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
 
   function close() {
     // Closing would not stop the request, so wait for its result.
-    if (!signingIn) setOpened(false)
+    if (!signingIn && !busy) setOpened(false)
   }
 
   async function signIn(event: SubmitEvent) {
@@ -73,11 +78,19 @@ function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
         {title === 'Account' ? (
           <Stack>
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
-            {unsaved && <Text c="var(--mantine-color-error)">Some changes are not saved yet. Signing out would lose them.</Text>}
             <Group grow>
-              <Button variant="default" size="lg" onClick={close}>Close</Button>
+              <Button variant="default" size="lg" disabled={busy} onClick={close}>Close</Button>
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
             </Group>
+            {/* In this order, a double tap on a button that disappears does not press another one. */}
+            {children}
+            {saving === 'sending' && <Text c="dimmed">Still saving. Signing out now would lose changes.</Text>}
+            {(saving === 'failed' || saving === 'retrying') && (
+              <>
+                <Text c="var(--mantine-color-error)" role="alert">Some changes are not saved. Signing out would lose them.</Text>
+                <Button variant="default" size="lg" loading={saving === 'retrying'} onClick={onSaveAgain}>Try again</Button>
+              </>
+            )}
           </Stack>
         ) : (
           <form onSubmit={signIn}>

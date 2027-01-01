@@ -45,7 +45,7 @@ function reply(url: URL, request: RequestInit) {
 const server = vi.fn(async (url: string, request: RequestInit) => reply(new URL(url), request))
 
 // Loading the app takes seconds on a busy computer, which would count for the first test.
-beforeAll(() => import('../App.tsx'), 30_000)
+beforeAll(() => import('../App.tsx'), 60_000)
 
 beforeEach(() => {
   rows = []
@@ -64,10 +64,12 @@ afterEach(() => {
   localStorage.clear()
 })
 
-// Loads the app as on a device that is signed in and has nothing else stored.
-async function openDevice(expiresIn = 3600) {
+// Loads the app as on a device that is signed in and has only these phrases and words of its own.
+async function openDevice({ expiresIn = 3600, phrases = [], words = [] }: { expiresIn?: number; phrases?: object[]; words?: object[] } = {}) {
   cleanup()
   localStorage.clear()
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify(phrases))
+  localStorage.setItem('ten-minutes.words', JSON.stringify(words))
   const user = { id: 'user-1', email: 'me@example.com', aud: 'authenticated' }
   const expiresAt = Math.round(Date.now() / 1000) + expiresIn
   localStorage.setItem('ten-minutes.session', JSON.stringify({ access_token: 'a.b.c', refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600, expires_at: expiresAt, user }))
@@ -212,10 +214,10 @@ test('warns before signing out while a change is not saved yet', async () => {
   server.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
   await add('phrase', { Phrase: 'one', Meaning: '1' })
   press('Account')
-  expect(screen.getByText(/not saved yet/)).toBeTruthy()
+  expect(screen.getByText(/^Still saving/)).toBeTruthy()
 
   answer(new Response(null, { status: 201 }))
-  await waitFor(() => expect(screen.queryByText(/not saved yet/)).toBeNull())
+  await waitFor(() => expect(screen.queryByText(/^Still saving/)).toBeNull())
 })
 
 test('says that a change is not saved when the server never answers', async () => {
@@ -265,9 +267,139 @@ test('keeps the phrases in this browser apart from the account', async () => {
 test('does not fall back to this browser when the session cannot be renewed', async () => {
   vi.useFakeTimers()
   server.mockRejectedValue(new TypeError('Failed to fetch'))
-  await openDevice(-60)
+  await openDevice({ expiresIn: -60 })
   // The client keeps trying to renew it for a while.
   await act(() => vi.advanceTimersByTimeAsync(60_000))
   expect(screen.getByRole('alert').textContent).toContain('Could not load')
   expect(screen.getByRole('button', { name: 'Account' })).toBeTruthy()
+})
+
+async function openAccount() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Account' }))
+  return within(screen.getByRole('dialog', { name: 'Account' }))
+}
+
+test('copies the phrases and words of this browser to the account, with details and progress', async () => {
+  const phrases = [
+    { id: '1', text: 'newest', meaning: '-', timesRemembered: 2, dueDate: '2999-03-09' },
+    { id: '2', text: 'ICE', meaning: 'in this browser', timesRemembered: 1, dueDate: '2999-01-01' },
+    { id: '3', text: 'oldest', meaning: '-' },
+  ]
+  const words = [{ id: '4', text: 'ice', meaning: '-', pronunciation: '/aɪs/', partOfSpeech: 'noun', example: 'Cold ice.' }]
+  rows = [{ id: '5', position: 1, kind: 'phrase', text: 'Ice', meaning: 'in my account', times_remembered: 4, due_date: '2999-12-31' }]
+  await openDevice({ phrases, words })
+  await screen.findByRole('listitem')
+  const dialog = await openAccount()
+  expect(dialog.getByText('This browser has 3 phrases and 1 word. 3 are not in your account yet.')).toBeTruthy()
+  expect(rows).toHaveLength(1)
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  expect(await dialog.findByText('This browser has 3 phrases and 1 word. All are in your account.')).toBeTruthy()
+  expect(dialog.queryByRole('button', { name: 'Copy to my account' })).toBeNull()
+  expect(JSON.parse(localStorage.getItem('ten-minutes.phrases')!)).toEqual(phrases)
+  expect(JSON.parse(localStorage.getItem('ten-minutes.words')!)).toEqual(words)
+
+  await openDevice()
+  expect(await listed()).toEqual(['newest-', 'oldest-', 'Icein my account'])
+  expect(rows.map((row) => [row.kind, row.text, row.times_remembered, row.due_date])).toEqual([
+    ['phrase', 'Ice', 4, '2999-12-31'],
+    ['phrase', 'oldest', null, null],
+    ['phrase', 'newest', 2, '2999-03-09'],
+    ['word', 'ice', null, null],
+  ])
+  expect(rows[3]).toMatchObject({ pronunciation: '/aɪs/', part_of_speech: 'noun', example: 'Cold ice.' })
+  // With the ids of this browser, copies made by another user would be ignored.
+  for (const { id } of [...phrases, ...words]) expect(rows.some((row) => row.id === id)).toBe(false)
+  expect((await openAccount()).queryByText(/^This browser has/)).toBeNull()
+})
+
+test('copies each entry once when the first try fails', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }], words: [{ id: '2', text: 'two', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  // The account is read, then the phrase arrives, but its reply is lost.
+  server.mockImplementationOnce(async (url, request) => reply(new URL(url), request))
+  server.mockImplementationOnce(async (url, request) => {
+    reply(new URL(url), request)
+    throw new TypeError('Failed to fetch')
+  })
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  expect((await dialog.findByRole('alert')).textContent).toContain('not saved')
+  expect(dialog.queryByText(/All are in your account/)).toBeNull()
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Try again' }))
+  expect(await dialog.findByText(/All are in your account/)).toBeTruthy()
+  expect(dialog.queryByRole('alert')).toBeNull()
+  expect(rows.map((row) => row.text)).toEqual(['one', 'two'])
+})
+
+test('copies what the browser has now, without what another device copied in the meantime', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }, { id: '2', text: 'two', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  rows = [{ id: '3', position: 1, kind: 'phrase', text: 'one', meaning: 'from my phone' }]
+  // Studied in another tab.
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify([{ id: '2', text: 'two', meaning: '-', timesRemembered: 1, dueDate: '2999-01-01' }, { id: '1', text: 'one', meaning: '-' }]))
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  expect(await dialog.findByText(/All are in your account/)).toBeTruthy()
+  expect(rows.map((row) => [row.text, row.times_remembered])).toEqual([['one', undefined], ['two', 1]])
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+  expect(await listed()).toEqual(['two-', 'onefrom my phone'])
+})
+
+test('copies nothing when the account cannot be read, and can try again', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  server.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  expect((await dialog.findByRole('alert')).textContent).toContain('Could not copy')
+  expect(rows).toEqual([])
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  expect(await dialog.findByText(/All are in your account/)).toBeTruthy()
+  expect(dialog.queryByRole('alert')).toBeNull()
+  expect(rows).toHaveLength(1)
+})
+
+test('keeps the copy button away from the place of Try again', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  server.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  await add('phrase', { Phrase: 'two', Meaning: '-' })
+  await screen.findByRole('alert')
+  const dialog = await openAccount()
+  const copy = dialog.getByRole<HTMLButtonElement>('button', { name: 'Copy to my account' })
+  const tryAgain = dialog.getByRole('button', { name: 'Try again' })
+  expect(copy.disabled).toBe(true)
+  expect(copy.compareDocumentPosition(tryAgain)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+})
+
+test('notices phrases that another tab adds to this browser', async () => {
+  await openDevice()
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  expect(dialog.queryByText(/^This browser has/)).toBeNull()
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify([{ id: '1', text: 'one', meaning: '-' }]))
+  fireEvent(window, new StorageEvent('storage', { key: 'ten-minutes.phrases' }))
+  expect(dialog.getByText('This browser has 1 phrase and 0 words. 1 is not in your account yet.')).toBeTruthy()
+})
+
+test('cannot be closed while the account is read for copying, so an error is always seen', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  let fail!: (error: Error) => void
+  server.mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  const close = dialog.getByRole<HTMLButtonElement>('button', { name: 'Close' })
+  expect(close.disabled).toBe(true)
+  fireEvent.keyDown(close, { key: 'Escape' })
+  expect(screen.getByRole('dialog', { name: 'Account' })).toBeTruthy()
+
+  await waitFor(() => expect(server).toHaveBeenCalledTimes(2))
+  fail(new TypeError('Failed to fetch'))
+  expect((await dialog.findByRole('alert')).textContent).toContain('Could not copy')
+  expect(close.disabled).toBe(false)
 })

@@ -47,11 +47,12 @@ Format:
 - Sign in with an email and password from the button at the top left, and stay signed in after reopening the app. There is no sign-up page or password reset.
 - The button then reads Account. It shows the email and signs out on this device only.
 - Signed in, the app shows the phrases and words in the account, and every change and study mark is saved there. Another device shows them after the app is opened again or brought back to the front. Settings stay on each device.
-- The phrases and words in this browser are kept apart. They are not copied to the account, and show again after signing out.
+- The phrases and words in this browser are kept apart. They show again after signing out.
+- The Account dialog shows how many phrases and words this browser has, and can copy the ones that are not in the account yet, with their details and study progress. An entry whose text is already in the same list of the account is skipped, ignoring letter case. The data in the browser stays.
 - A change shows at once and is sent in the background. When that fails, a message says it is not saved, with a button to try again. Changes that are not sent yet are lost when the app is closed or the user signs out; the Account dialog warns about this.
 - Without a connection, the lists of the account cannot be opened.
 - The button is shown only when the app is connected to a Supabase project. See decision [0003](decisions/0003-use-supabase.md).
-- Code: `src/ten-minutes/src/account/`, `App.tsx` · Issues: #57, #58
+- Code: `src/ten-minutes/src/account/`, `App.tsx` · Issues: #57, #58, #59
 
 ## iPhone app
 - Open https://ten-minutes-9vtp.netlify.app/ and add it to the Home Screen from Safari's Share menu. It opens as `ten-minutes`, with its own icon and without the address bar.

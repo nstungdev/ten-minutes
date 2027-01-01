@@ -5,23 +5,41 @@ import { loadEntries, sendChange, type Change, type Lists } from './accountStora
 // The lists of the signed-in user, and the changes that have not reached the account yet, oldest first.
 type Session = { lists: Lists; unsent: Change[]; sending: boolean }
 
+// Whether the changes have reached the account.
+export type Saving = 'saved' | 'sending' | 'failed' | 'retrying'
+
+function loadBrowserLists(): Lists {
+  return { phrase: loadPhrases('phrase'), word: loadPhrases('word') }
+}
+
+// The entries of this browser whose text is not in the account's list, ignoring letter case.
+function findMissing(inBrowser: Phrase[], inAccount: Phrase[]) {
+  const known = new Set(inAccount.map((phrase) => phrase.text.toLowerCase()))
+  return inBrowser.filter((phrase) => !known.has(phrase.text.toLowerCase()))
+}
+
 // Gives the lists in the account when signed in, and the ones in this browser when signed out.
 export function useLists(user: string | null | undefined) {
-  const [browserLists, setBrowserLists] = useState<Lists>(() => ({ phrase: loadPhrases('phrase'), word: loadPhrases('word') }))
+  const [browserLists, setBrowserLists] = useState(loadBrowserLists)
   const [accountLists, setAccountLists] = useState<Lists | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadCount, setLoadCount] = useState(0)
-  const [saving, setSaving] = useState<'saved' | 'sending' | 'failed' | 'retrying'>('saved')
+  const [saving, setSaving] = useState<Saving>('saved')
+  const [copying, setCopying] = useState<'no' | 'reading' | 'failed'>('no')
   const session = useRef<Session>(null)
 
   useEffect(() => {
     if (!user) return
     let active = true
+    // Another tab may have changed the lists of this browser.
+    const readBrowser = () => setBrowserLists(loadBrowserLists())
+    window.addEventListener('storage', readBrowser)
     loadEntries().then(
       (lists) => {
         if (!active) return
         session.current = { lists, unsent: [], sending: false }
         setAccountLists(lists)
+        readBrowser()
       },
       () => { if (active) setLoadFailed(true) },
     )
@@ -42,10 +60,12 @@ export function useLists(user: string | null | undefined) {
     return () => {
       active = false
       document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('storage', readBrowser)
       session.current = null
       setAccountLists(null)
       setLoadFailed(false)
       setSaving('saved')
+      setCopying('no')
     }
   }, [user, loadCount])
 
@@ -87,6 +107,33 @@ export function useLists(user: string | null | undefined) {
     return changed !== null
   }
 
+  // Reads both sides again first, because another device or tab may have changed them.
+  async function copyToAccount() {
+    const current = session.current
+    if (!current) return
+    const before = current.lists
+    setCopying('reading')
+    try {
+      const inAccount = await loadEntries()
+      const inBrowser = loadBrowserLists()
+      if (session.current !== current) return
+      setBrowserLists(inBrowser)
+      // Otherwise, keep a change that was made in the meantime.
+      if (current.lists === before) current.lists = inAccount
+      for (const kind of ['phrase', 'word'] as const) {
+        const missing = findMissing(inBrowser[kind], inAccount[kind])
+        // Each copy gets its own id, because another user may copy from this browser too.
+        updateList((stored) => [
+          ...findMissing(missing, stored).map((phrase) => ({ ...phrase, id: crypto.randomUUID() })),
+          ...stored,
+        ], kind)
+      }
+      setCopying('no')
+    } catch {
+      if (session.current === current) setCopying('failed')
+    }
+  }
+
   function saveAgain() {
     if (!session.current) return
     setSaving('retrying')
@@ -101,5 +148,13 @@ export function useLists(user: string | null | undefined) {
     saving,
     saveAgain,
     updateList,
+    browserLists,
+    // Null when there is no account to copy to.
+    missing: user && accountLists && {
+      phrase: findMissing(browserLists.phrase, accountLists.phrase),
+      word: findMissing(browserLists.word, accountLists.word),
+    },
+    copying,
+    copyToAccount,
   }
 }

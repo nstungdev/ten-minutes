@@ -1,6 +1,7 @@
 import { Affix, Alert, Button, Container, Group, Loader, MantineProvider, Paper, SegmentedControl, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import Account from './account/Account.tsx'
+import CopyToAccount from './account/CopyToAccount.tsx'
 import { useLists } from './account/useLists.ts'
 import { useUser } from './account/useUser.ts'
 import AddPhrase from './phrases/AddPhrase.tsx'
@@ -18,7 +19,7 @@ import { cssVariablesResolver, theme } from './theme.ts'
 function App() {
   const [list, setList] = useState('Phrases')
   const user = useUser()
-  const { lists, loadFailed, loadAgain, saving, saveAgain, updateList } = useLists(user)
+  const { lists, loadFailed, loadAgain, saving, saveAgain, updateList, browserLists, missing, copying, copyToAccount } = useLists(user)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [studying, setStudying] = useState(false)
@@ -90,7 +91,19 @@ function App() {
       <Container component="main" pos="relative" size={512} px="md" pb={notSaved ? 90 : 'lg'}>
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
-        {!studying && <Account user={user} unsaved={saving !== 'saved'} />}
+        {!studying && (
+          <Account user={user} saving={saving} onSaveAgain={saveAgain} busy={copying === 'reading'}>
+            {missing && (
+              <CopyToAccount
+                browserLists={browserLists}
+                missing={missing}
+                saved={saving === 'saved'}
+                copying={copying}
+                onCopy={copyToAccount}
+              />
+            )}
+          </Account>
+        )}
         {/* Keeps its space while studying, so that a double tap on Study does not press the first card. */}
         <SegmentedControl
           aria-label="List"
