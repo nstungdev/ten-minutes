@@ -144,6 +144,19 @@ test('signs out on this device only, also after the app is reopened', async () =
   expect(await signInForm()).toBeTruthy()
 })
 
+test('opens fresh after signing out and in again', async () => {
+  await openApp()
+  await signIn('correct')
+  await screen.findByText('in my account')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search phrases' }), { target: { value: 'something else' } })
+  expect(screen.queryByText('in my account')).toBeNull()
+  fireEvent.click((await openAccount()).getByRole('button', { name: 'Sign out' }))
+
+  await signIn('correct')
+  expect(await screen.findByText('in my account')).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Search phrases' }).value).toBe('')
+})
+
 test('leaves the phrases and words in this browser unchanged when signing in and out', async () => {
   const phrases = JSON.stringify([{ id: '1', text: 'break the ice', meaning: '-', timesRemembered: 1, dueDate: '2026-03-09' }])
   const words = JSON.stringify([{ id: '2', text: 'ice', meaning: '-' }])

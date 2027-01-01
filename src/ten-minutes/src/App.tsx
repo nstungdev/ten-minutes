@@ -18,9 +18,13 @@ import { markPhrase } from './study/schedule.ts'
 import StudySession from './study/StudySession.tsx'
 import { cssVariablesResolver, theme } from './theme.ts'
 
-function App() {
+type Props = {
+  // The email, null when signed out, or undefined while not known yet.
+  user: string | null | undefined
+}
+
+function Main({ user }: Readonly<Props>) {
   const [list, setList] = useState('Phrases')
-  const user = useUser()
   const { lists, loadFailed, loadAgain, saving, saveAgain, updateList, browserLists, missing, copying, copyToAccount } = useLists(user)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -89,7 +93,7 @@ function App() {
   }
 
   return (
-    <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
+    <>
       <Container component="main" pos="relative" size={512} px="md" pb={notSaved ? 90 : 'lg'}>
         {/* Smaller on the narrowest phones, to leave room for the account button. */}
         <Title ta="center" my="lg" fz="clamp(26px, 9vw, 34px)">ten-minutes</Title>
@@ -175,6 +179,16 @@ function App() {
           </Paper>
         </Affix>
       )}
+    </>
+  )
+}
+
+function App() {
+  const user = useUser()
+  return (
+    <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
+      {/* The key makes each sign-in start fresh, without the search or study session from before. */}
+      <Main key={user ?? ''} user={user} />
     </MantineProvider>
   )
 }

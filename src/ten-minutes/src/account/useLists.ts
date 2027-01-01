@@ -18,7 +18,7 @@ function findMissing(inBrowser: Phrase[], inAccount: Phrase[]) {
   return inBrowser.filter((phrase) => !known.has(phrase.text.toLowerCase()))
 }
 
-// Gives the lists in the account when signed in, and the ones in this browser when signed out.
+// Gives the lists in the account when signed in, and the ones in this browser when signed out. Those are only shown without Supabase.
 export function useLists(user: string | null | undefined) {
   const [browserLists, setBrowserLists] = useState(loadBrowserLists)
   const [accountLists, setAccountLists] = useState<Lists | null>(null)
