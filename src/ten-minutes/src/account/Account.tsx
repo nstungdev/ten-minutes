@@ -1,5 +1,5 @@
 import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
-import { useState, type SubmitEvent } from 'react'
+import { useState, type ReactNode, type SubmitEvent } from 'react'
 import { supabase } from './supabase.ts'
 
 type Props = {
@@ -8,6 +8,8 @@ type Props = {
   user: string | null | undefined
   // Whether some changes have not reached the account yet.
   unsaved: boolean
+  // Shown below the buttons when signed in.
+  children?: ReactNode
 }
 
 // Returns what went wrong, or an empty text when signed in.
@@ -22,7 +24,7 @@ async function trySignIn(auth: Props['auth'], email: string, password: string) {
   }
 }
 
-function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
+function AccountDialog({ auth, user, unsaved, children }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   // Set when the dialog opens, so that its content does not change while it closes.
   const [title, setTitle] = useState('')
@@ -73,11 +75,13 @@ function AccountDialog({ auth, user, unsaved }: Readonly<Props>) {
         {title === 'Account' ? (
           <Stack>
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
-            {unsaved && <Text c="var(--mantine-color-error)">Some changes are not saved yet. Signing out would lose them.</Text>}
             <Group grow>
               <Button variant="default" size="lg" onClick={close}>Close</Button>
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
             </Group>
+            {/* Below the buttons, so that a double tap on the copy button does not press Sign out. */}
+            {unsaved && <Text c="var(--mantine-color-error)">Some changes are not saved yet. Signing out would lose them.</Text>}
+            {children}
           </Stack>
         ) : (
           <form onSubmit={signIn}>

@@ -5,6 +5,12 @@ import { loadEntries, sendChange, type Change, type Lists } from './accountStora
 // The lists of the signed-in user, and the changes that have not reached the account yet, oldest first.
 type Session = { lists: Lists; unsent: Change[]; sending: boolean }
 
+// The entries of this browser whose text is not in the account's list, ignoring letter case.
+function findMissing(inBrowser: Phrase[], inAccount: Phrase[]) {
+  const known = new Set(inAccount.map((phrase) => phrase.text.toLowerCase()))
+  return inBrowser.filter((phrase) => !known.has(phrase.text.toLowerCase()))
+}
+
 // Gives the lists in the account when signed in, and the ones in this browser when signed out.
 export function useLists(user: string | null | undefined) {
   const [browserLists, setBrowserLists] = useState<Lists>(() => ({ phrase: loadPhrases('phrase'), word: loadPhrases('word') }))
@@ -87,6 +93,16 @@ export function useLists(user: string | null | undefined) {
     return changed !== null
   }
 
+  // Gives each copy its own id, because another user may copy from this browser too.
+  function copyToAccount() {
+    for (const kind of ['phrase', 'word'] as const) {
+      updateList((stored) => {
+        const copies = findMissing(browserLists[kind], stored).map((phrase) => ({ ...phrase, id: crypto.randomUUID() }))
+        return [...copies, ...stored]
+      }, kind)
+    }
+  }
+
   function saveAgain() {
     if (!session.current) return
     setSaving('retrying')
@@ -101,5 +117,12 @@ export function useLists(user: string | null | undefined) {
     saving,
     saveAgain,
     updateList,
+    browserLists,
+    // Null when there is no account to copy to.
+    missing: user && accountLists && {
+      phrase: findMissing(browserLists.phrase, accountLists.phrase),
+      word: findMissing(browserLists.word, accountLists.word),
+    },
+    copyToAccount,
   }
 }
