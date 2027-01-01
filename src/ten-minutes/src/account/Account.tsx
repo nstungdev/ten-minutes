@@ -9,6 +9,8 @@ type Props = {
   user: string | null | undefined
   saving: Saving
   onSaveAgain: () => void
+  // Whether something in the children must finish before the dialog can be closed.
+  busy: boolean
   // Shown below the buttons when signed in.
   children?: ReactNode
 }
@@ -25,7 +27,7 @@ async function trySignIn(auth: Props['auth'], email: string, password: string) {
   }
 }
 
-function AccountDialog({ auth, user, saving, onSaveAgain, children }: Readonly<Props>) {
+function AccountDialog({ auth, user, saving, onSaveAgain, busy, children }: Readonly<Props>) {
   const [opened, setOpened] = useState(false)
   // Set when the dialog opens, so that its content does not change while it closes.
   const [title, setTitle] = useState('')
@@ -46,7 +48,7 @@ function AccountDialog({ auth, user, saving, onSaveAgain, children }: Readonly<P
 
   function close() {
     // Closing would not stop the request, so wait for its result.
-    if (!signingIn) setOpened(false)
+    if (!signingIn && !busy) setOpened(false)
   }
 
   async function signIn(event: SubmitEvent) {
@@ -77,10 +79,11 @@ function AccountDialog({ auth, user, saving, onSaveAgain, children }: Readonly<P
           <Stack>
             <Text style={{ overflowWrap: 'anywhere' }}>{user}</Text>
             <Group grow>
-              <Button variant="default" size="lg" onClick={close}>Close</Button>
+              <Button variant="default" size="lg" disabled={busy} onClick={close}>Close</Button>
               <Button size="lg" px="xs" onClick={signOut}>Sign out</Button>
             </Group>
-            {/* Below the buttons, so that a double tap on the copy button does not press Sign out. */}
+            {/* In this order, a double tap on a button that disappears does not press another one. */}
+            {children}
             {saving === 'sending' && <Text c="dimmed">Still saving. Signing out now would lose changes.</Text>}
             {(saving === 'failed' || saving === 'retrying') && (
               <>
@@ -88,7 +91,6 @@ function AccountDialog({ auth, user, saving, onSaveAgain, children }: Readonly<P
                 <Button variant="default" size="lg" loading={saving === 'retrying'} onClick={onSaveAgain}>Try again</Button>
               </>
             )}
-            {children}
           </Stack>
         ) : (
           <form onSubmit={signIn}>

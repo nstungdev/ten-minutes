@@ -362,3 +362,44 @@ test('copies nothing when the account cannot be read, and can try again', async 
   expect(dialog.queryByRole('alert')).toBeNull()
   expect(rows).toHaveLength(1)
 })
+
+test('keeps the copy button away from the place of Try again', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  server.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  await add('phrase', { Phrase: 'two', Meaning: '-' })
+  await screen.findByRole('alert')
+  const dialog = await openAccount()
+  const copy = dialog.getByRole<HTMLButtonElement>('button', { name: 'Copy to my account' })
+  const tryAgain = dialog.getByRole('button', { name: 'Try again' })
+  expect(copy.disabled).toBe(true)
+  expect(copy.compareDocumentPosition(tryAgain)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+})
+
+test('notices phrases that another tab adds to this browser', async () => {
+  await openDevice()
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  expect(dialog.queryByText(/^This browser has/)).toBeNull()
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify([{ id: '1', text: 'one', meaning: '-' }]))
+  fireEvent(window, new StorageEvent('storage', { key: 'ten-minutes.phrases' }))
+  expect(dialog.getByText('This browser has 1 phrase and 0 words. 1 is not in your account yet.')).toBeTruthy()
+})
+
+test('cannot be closed while the account is read for copying, so an error is always seen', async () => {
+  await openDevice({ phrases: [{ id: '1', text: 'one', meaning: '-' }] })
+  await screen.findByText('No phrases yet.')
+  const dialog = await openAccount()
+  let fail!: (error: Error) => void
+  server.mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy to my account' }))
+  const close = dialog.getByRole<HTMLButtonElement>('button', { name: 'Close' })
+  expect(close.disabled).toBe(true)
+  fireEvent.keyDown(close, { key: 'Escape' })
+  expect(screen.getByRole('dialog', { name: 'Account' })).toBeTruthy()
+
+  await waitFor(() => expect(server).toHaveBeenCalledTimes(2))
+  fail(new TypeError('Failed to fetch'))
+  expect((await dialog.findByRole('alert')).textContent).toContain('Could not copy')
+  expect(close.disabled).toBe(false)
+})

@@ -25,16 +25,21 @@ export function useLists(user: string | null | undefined) {
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadCount, setLoadCount] = useState(0)
   const [saving, setSaving] = useState<Saving>('saved')
+  const [copying, setCopying] = useState<'no' | 'reading' | 'failed'>('no')
   const session = useRef<Session>(null)
 
   useEffect(() => {
     if (!user) return
     let active = true
+    // Another tab may have changed the lists of this browser.
+    const readBrowser = () => setBrowserLists(loadBrowserLists())
+    window.addEventListener('storage', readBrowser)
     loadEntries().then(
       (lists) => {
         if (!active) return
         session.current = { lists, unsent: [], sending: false }
         setAccountLists(lists)
+        readBrowser()
       },
       () => { if (active) setLoadFailed(true) },
     )
@@ -55,10 +60,12 @@ export function useLists(user: string | null | undefined) {
     return () => {
       active = false
       document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('storage', readBrowser)
       session.current = null
       setAccountLists(null)
       setLoadFailed(false)
       setSaving('saved')
+      setCopying('no')
     }
   }, [user, loadCount])
 
@@ -100,15 +107,16 @@ export function useLists(user: string | null | undefined) {
     return changed !== null
   }
 
-  // Reads both sides again first, because another device or tab may have changed them. Returns false when that fails.
+  // Reads both sides again first, because another device or tab may have changed them.
   async function copyToAccount() {
     const current = session.current
-    if (!current) return false
+    if (!current) return
     const before = current.lists
+    setCopying('reading')
     try {
       const inAccount = await loadEntries()
       const inBrowser = loadBrowserLists()
-      if (session.current !== current) return false
+      if (session.current !== current) return
       setBrowserLists(inBrowser)
       // Otherwise, keep a change that was made in the meantime.
       if (current.lists === before) current.lists = inAccount
@@ -120,9 +128,9 @@ export function useLists(user: string | null | undefined) {
           ...stored,
         ], kind)
       }
-      return true
+      setCopying('no')
     } catch {
-      return false
+      if (session.current === current) setCopying('failed')
     }
   }
 
@@ -146,6 +154,7 @@ export function useLists(user: string | null | undefined) {
       phrase: findMissing(browserLists.phrase, accountLists.phrase),
       word: findMissing(browserLists.word, accountLists.word),
     },
+    copying,
     copyToAccount,
   }
 }
