@@ -125,12 +125,12 @@ test('shows added, imported, edited and deleted entries on another device', asyn
 
 test('shows word details, and removes the ones that were cleared, on another device', async () => {
   await openDevice()
-  fireEvent.click(screen.getByRole('radio', { name: 'Vocabulary' }))
+  fireEvent.click(await screen.findByRole('radio', { name: 'Vocabulary' }))
   await add('word', { Word: 'ice', Meaning: '-', 'Pronunciation (optional)': '/aɪs/', 'Part of speech (optional)': 'noun', 'Example (optional)': 'Cold ice.' })
   await waitFor(() => expect(rows).toHaveLength(1))
 
   await openDevice()
-  fireEvent.click(screen.getByRole('radio', { name: 'Vocabulary' }))
+  fireEvent.click(await screen.findByRole('radio', { name: 'Vocabulary' }))
   fireEvent.click(await screen.findByRole('button', { name: /^ice/ }))
   const details = within(screen.getByRole('dialog', { name: 'Word details' }))
   for (const text of ['/aɪs/', 'noun', 'Cold ice.']) expect(details.getByText(text)).toBeTruthy()
@@ -258,8 +258,8 @@ test('keeps the phrases in this browser apart from the account', async () => {
 
   press('Account')
   press('Sign out')
-  await screen.findByRole('button', { name: 'Sign in' })
-  expect(await listed()).toEqual(['in this browser-'])
+  await screen.findByRole('form', { name: 'Sign in' })
+  expect(screen.queryByRole('listitem')).toBeNull()
   expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
   expect(localStorage.getItem('ten-minutes.words')).toBe(words)
 })

@@ -16,7 +16,10 @@ const EMAIL = 'me@example.com'
 // Answers like Supabase Auth, so the real client is tested without a network.
 const server = vi.fn(async (url: string, request: RequestInit) => {
   if (url.includes('/logout')) return new Response(null, { status: 204 })
-  if (url.includes('/entries')) return Response.json([])
+  if (url.includes('/entries')) {
+    const rows = [{ id: '1', position: 1, kind: 'phrase', text: 'in my account', meaning: '-' }]
+    return Response.json(rows, { headers: { 'Content-Range': '0-0/1' } })
+  }
   const { email, password } = JSON.parse(String(request.body))
   if (email !== EMAIL || password !== 'correct') {
     return Response.json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, { status: 400 })
@@ -51,19 +54,51 @@ async function openApp() {
   render(<App />)
 }
 
+function signInForm() {
+  return screen.findByRole('form', { name: 'Sign in' })
+}
+
 async function signIn(password: string) {
-  fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Sign in' }))
-  fireEvent.change(dialog.getByLabelText('Email'), { target: { value: EMAIL } })
-  fireEvent.change(dialog.getByLabelText('Password'), { target: { value: password } })
-  fireEvent.click(dialog.getByRole('button', { name: 'Sign in' }))
-  return dialog
+  const form = within(await signInForm())
+  fireEvent.change(form.getByLabelText('Email'), { target: { value: EMAIL } })
+  fireEvent.change(form.getByLabelText('Password'), { target: { value: password } })
+  fireEvent.click(form.getByRole('button', { name: 'Sign in' }))
+  return form
 }
 
 async function openAccount() {
   fireEvent.click(await screen.findByRole('button', { name: 'Account' }))
   return within(screen.getByRole('dialog', { name: 'Account' }))
 }
+
+test('shows only the sign-in form when signed out, and then the phrases in the account', async () => {
+  localStorage.setItem('ten-minutes.phrases', JSON.stringify([{ id: '1', text: 'in this browser', meaning: '-' }]))
+  await openApp()
+  await signInForm()
+  expect(screen.queryByText('in this browser')).toBeNull()
+  expect(screen.queryByRole('radiogroup')).toBeNull()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['', 'Sign in'])
+
+  await signIn('correct')
+  expect(await screen.findByText('in my account')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Study' })).toBeTruthy()
+  expect(screen.queryByRole('form')).toBeNull()
+})
+
+test('never shows the sign-in form when the app is reopened while signed in', async () => {
+  await openApp()
+  await signIn('correct')
+  await screen.findByText('in my account')
+  cleanup()
+
+  const form = vi.fn()
+  const observer = new MutationObserver(() => { if (screen.queryByRole('form')) form() })
+  observer.observe(document.body, { childList: true, subtree: true })
+  await openApp()
+  await screen.findByText('in my account')
+  observer.disconnect()
+  expect(form).not.toHaveBeenCalled()
+})
 
 test('shows who is signed in, also after the app is reopened', async () => {
   await openApp()
@@ -76,51 +111,50 @@ test('shows who is signed in, also after the app is reopened', async () => {
 
 test('shows an error and stays signed out when the password is wrong', async () => {
   await openApp()
-  const dialog = await signIn('wrong')
-  expect((await dialog.findByRole('alert')).textContent).toBe('Wrong email or password.')
+  const form = await signIn('wrong')
+  expect((await form.findByRole('alert')).textContent).toBe('Wrong email or password.')
 
   await openApp()
-  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(await signInForm()).toBeTruthy()
 })
 
 test('does not blame the password when the connection fails', async () => {
   await openApp()
   server.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-  const dialog = await signIn('correct')
-  expect((await dialog.findByRole('alert')).textContent).toContain('Check your connection')
+  const form = await signIn('correct')
+  expect((await form.findByRole('alert')).textContent).toContain('Check your connection')
 })
 
 test('shows an error when the browser cannot store the session', async () => {
   await openApp()
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
-  const dialog = await signIn('correct')
-  expect((await dialog.findByRole('alert')).textContent).toContain('The browser refused')
-  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Sign in' }).disabled).toBe(false)
-})
-
-test('cannot be cancelled while signing in, so the result is always shown', async () => {
-  await openApp()
-  let reply!: (response: Response) => void
-  server.mockReturnValueOnce(new Promise((resolve) => { reply = resolve }))
-  const dialog = await signIn('correct')
-  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(true)
-  fireEvent.keyDown(dialog.getByLabelText('Password'), { key: 'Escape' })
-  expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeTruthy()
-
-  reply(Response.json({}, { status: 500 }))
-  expect((await dialog.findByRole('alert')).textContent).toContain('Could not sign in')
-  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).disabled).toBe(false)
+  const form = await signIn('correct')
+  expect((await form.findByRole('alert')).textContent).toContain('The browser refused')
+  expect(form.getByRole<HTMLButtonElement>('button', { name: 'Sign in' }).disabled).toBe(false)
 })
 
 test('signs out on this device only, also after the app is reopened', async () => {
   await openApp()
   await signIn('correct')
   fireEvent.click((await openAccount()).getByRole('button', { name: 'Sign out' }))
-  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(await signInForm()).toBeTruthy()
   await waitFor(() => expect(server.mock.lastCall?.[0]).toContain('/logout?scope=local'))
 
   await openApp()
-  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(await signInForm()).toBeTruthy()
+})
+
+test('opens fresh after signing out and in again', async () => {
+  await openApp()
+  await signIn('correct')
+  await screen.findByText('in my account')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search phrases' }), { target: { value: 'something else' } })
+  expect(screen.queryByText('in my account')).toBeNull()
+  fireEvent.click((await openAccount()).getByRole('button', { name: 'Sign out' }))
+
+  await signIn('correct')
+  expect(await screen.findByText('in my account')).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Search phrases' }).value).toBe('')
 })
 
 test('leaves the phrases and words in this browser unchanged when signing in and out', async () => {
@@ -131,14 +165,15 @@ test('leaves the phrases and words in this browser unchanged when signing in and
   await openApp()
   await signIn('correct')
   fireEvent.click((await openAccount()).getByRole('button', { name: 'Sign out' }))
-  await screen.findByRole('button', { name: 'Sign in' })
-  expect(screen.getByText('break the ice')).toBeTruthy()
+  await signInForm()
   expect(localStorage.getItem('ten-minutes.phrases')).toBe(phrases)
   expect(localStorage.getItem('ten-minutes.words')).toBe(words)
 })
 
-test('shows no account button when the app is not connected to Supabase', async () => {
+test('works without an account when the app is not connected to Supabase', async () => {
   vi.stubEnv('VITE_SUPABASE_URL', '')
   await openApp()
-  expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Study' })).toBeTruthy()
+  expect(screen.queryByRole('form')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Account' })).toBeNull()
 })
